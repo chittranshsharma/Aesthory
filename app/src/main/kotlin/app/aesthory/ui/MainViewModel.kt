@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -151,6 +152,14 @@ class MainViewModel(
     val reminderActions = repository.reminderActions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     fun timingNow() = timing.clock.now()
     fun weeklyTarget(day: Long) = repository.weeklyTarget(day)
+    fun progress(day: LocalDate, days: Int, routine: String) =
+        kotlinx.coroutines.flow.combine(repository.habits(routine), repository.progressLogs(day.toEpochDay())) { habits, logs ->
+            val ids = habits.map { it.definition.habitId }.toSet()
+            val schedules = habits.filter { it.state == app.aesthory.routines.HabitState.ACTIVE }
+                .associate { it.definition.habitId to it.definition.schedule.toDomain() }
+            app.aesthory.progress.compareProgress(day, days, schedules, logs.filter { it.habitId in ids })
+        }.flowOn(Dispatchers.Default)
+
     fun weeklyLogs(day: Long) = repository.weeklyLogs(day)
     fun saveWeeklyTarget(target: WeeklyTarget, saved: () -> Unit) = action { repository.saveWeeklyTarget(target); saved() }
     suspend fun timerDefinition(timer: ActiveTimer) = repository.definition(timer.habitId, timer.definitionVersion)

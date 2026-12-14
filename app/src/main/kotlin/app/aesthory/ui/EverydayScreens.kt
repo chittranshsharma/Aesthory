@@ -148,6 +148,12 @@ internal fun CoachScreen(model: MainViewModel, onPhoto: () -> Unit) {
     val age = state.profile?.ageBand ?: AgeBand.UNSPECIFIED
     val guides = CoachLibrary.find(query, topic, age)
     var destination by rememberSaveable { mutableStateOf("") }
+    var draft by remember { mutableStateOf("") }
+    if (destination == "progress") {
+        androidx.activity.compose.BackHandler { destination = "" }
+        ProgressComparison(model, { destination = "" }) { draft = it; destination = "" }
+        return
+    }
     if (destination.isNotEmpty()) {
         androidx.activity.compose.BackHandler { destination = "" }
         CoachNotebook(model, destination == "plan") { destination = "" }
@@ -158,12 +164,14 @@ internal fun CoachScreen(model: MainViewModel, onPhoto: () -> Unit) {
         Text("Pick a topic. Find a clear next step for your skin, hair, style or fitness.")
         ActionButton("Get my style review", onClick = onPhoto)
         Text("Measured observations. Styling priorities. No upload or AI setup.", style = MaterialTheme.typography.bodySmall)
+        DestinationRow("Compare progress", "See how your plans and experiments are going.") { destination = "progress" }
         DestinationRow("Build my plan", "Choose a focus, daily time and finish date.") { destination = "plan" }
         TextButton(onClick = { destination = "journal" }) { Text("Saved reports & conversations") }
         val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
         if (state.keyConfigured) {
             var specialist by rememberSaveable { mutableStateOf(CoachMode.LOOKSMAX_MENTOR) }
-            var question by remember(specialist) { mutableStateOf("") }
+            var question by remember { mutableStateOf(draft) }
+            LaunchedEffect(Unit) { draft = "" }
             SectionHeading("Ask Groq", "Send a new question or include one previous exchange.")
             val notes by model.references.collectAsStateWithLifecycle()
             val recent = state.coachAnswer?.takeIf { it.mode == specialist }

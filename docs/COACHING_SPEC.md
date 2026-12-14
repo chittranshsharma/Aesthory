@@ -93,3 +93,7 @@ When both supply a metric, choose a preferred source and show provenance/freshne
 ## Coach journal in 0.11
 
 Coach offers the most recent answer or latest saved exchange in the selected topic. The user must opt in again for each follow-up. A saved exchange contains one question and reply, not a full transcript. Saved chats and style reports are dated, editable private references covered by encrypted backups. Archive hides them without erasing them. A restored or edited note is user-provided content. The seven-day experiment links a snapshot of its report. Routine exports omit that snapshot. Plans draw on shipped starter steps, selected profile goals and time budget, without a network call. Weekly reviews are additional check-ins.
+
+## Progress review drafts
+
+Coach → Compare progress uses two adjacent local calendar windows ending today. Count the latest event per action and date. Estimate rates from current active schedules only. Historical check-ins still count after edits. Show linked experiment observations locally. A user-initiated draft includes aggregate counts, dates, recorded time, selected goals and tone. Exclude routine names, IDs, private observations and photos. Review in the ordinary specialist question editor before sending.

@@ -78,6 +78,7 @@ class AesthoryRepository(private val db: AesthoryDatabase, private val clock: Cl
         app.aesthory.nutrition.NutritionSave.Saved
     }
     fun weeklyTarget(day: Long) = dao.observeWeeklyTarget(day)
+    fun progressLogs(end: Long) = dao.observeWeeklyLogs(end - 55, end)
     fun weeklyLogs(day: Long) = dao.observeWeeklyLogs(day, day + 6)
     suspend fun saveWeeklyTarget(target: app.aesthory.progress.WeeklyTarget) = dao.saveWeeklyTarget(target)
     val profile = dao.observeProfile()
