@@ -67,6 +67,13 @@ class FaceGeometryTest {
         val longer = reviewFaceGeometry(face(), 1000, 1000, goal = PresentationGoal.MORE_LENGTH) as FaceReview.Measured
         val wider = reviewFaceGeometry(face(), 1000, 1000, goal = PresentationGoal.MORE_WIDTH) as FaceReview.Measured
         assertEquals(longer.metrics, wider.metrics)
-        assertNotEquals(longer.priorities.first(), wider.priorities.first())
+        assertNotEquals(longer.goal, wider.goal)
+    }
+
+    @Test fun `collapsed landmarks are rejected before producing an unusable styling plan`() {
+        for ((a, b) in listOf(172 to 397, 133 to 362, 2 to 152)) {
+            val collapsed = face().toMutableList().apply { this[a] = this[b] }
+            assertTrue(reviewFaceGeometry(collapsed, 1000, 1000) is FaceReview.Recapture)
+        }
     }
 }

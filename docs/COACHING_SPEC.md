@@ -40,7 +40,7 @@ Prioritize useful visible/presentation observations. Do not infer ethnicity, ide
 
 The AAD's warning about diagnostic apps and skin-tone/rare-condition accuracy informs this scope; prompts do not turn a general model into a clinically validated dermatologist. This is a product capability limit, not a claim that adding a disclaimer makes diagnosis safe.
 
-## Review report contract (to implement with serialization)
+## Optional generated report contract (to implement with serialization)
 
 - `status`: assessable / recapture / cannot_assess.
 - `segment`, selected image IDs, model ID, prompt/knowledge versions, timestamp.
@@ -51,6 +51,10 @@ The AAD's warning about diagnostic apps and skin-tone/rare-condition accuracy in
 - `careGuidance`: appropriate professional follow-up when relevant; no automated disease verdict or false reassurance.
 
 Validate required fields, enums, source IDs, length/number limits, and references to actually supplied images. Reject malformed/truncated responses. Validation checks syntax and provenance; it does not prove medical accuracy. Source-grounding, image correctness, and unsupported claims need separate evaluation.
+
+## Built-in style review
+
+The shipped local path now returns descriptive observations plus a prioritized styling experiment with a rationale, an action and a tradeoff. It uses the measured face/jaw outline, user goal and explicitly selected styling options. Direct tone sharpens delivery without changing measured facts. Valid captures lead with the plan; failed captures explain the specific condition. Changing preferences recomputes the rules without selecting the image again. See LOCAL_ANALYSIS.md for boundaries and actual checks. This is distinct from the optional generated report contract above.
 
 ## Initial Groq routing — checked 2026-10-31
 
@@ -86,4 +90,4 @@ Health Connect is the Android on-device data broker, not Google's cloud account 
 
 Support two separately optional connections. Use Health Connect for normal local step/health aggregation. Add cloud Google Health only for a demonstrated missing record/history need after confirming free API access, secure native authorization, scopes, quotas, and availability. Current setup docs use a web-server client/secret; general mobile guidance also exists, so a secure backend-free flow still requires a specific feasibility check. Never package a confidential client secret in the APK. If a secure no-server flow is unavailable, explain the limitation and retain Health Connect/manual imports.
 
-When both supply a metric, choose a preferred source and show provenance/freshness; never add cloud totals to overlapping Health Connect totals. Source switching, units, timezone/day boundaries, deletions, partial days, and reconnect behavior require tests. Google data authorization is optional and separate from Aesthory's no-login local profile. No live OAuth or health integration exists in the current foundation.
+When both supply a metric, choose a preferred source and show provenance/freshness; never add cloud totals to overlapping Health Connect totals. Source switching, units, timezone/day boundaries, deletions, partial days, and reconnect behavior require tests. Google data authorization is optional and separate from Aesthory's no-login local profile. Health Connect steps are implemented; cloud OAuth remains unimplemented. See HEALTH_CONNECT.md.

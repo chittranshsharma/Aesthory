@@ -98,6 +98,8 @@ Delivered: foreground read-only Health Connect steps, seven-day calendar view, p
 
 ## 12. Progress, experiments, and reviews
 
+Delivered in 0.9.0 — local style experiments based on measured outline, goal and available styling options. Today supports full-row check-ins and undo. Routines and You group related actions. Saving a chosen experiment with dated follow-ups remains next.
+
 - Charts/weekly summaries from real measurements, workouts, nutrition, habits, and photo observations; source/completeness visible.
 - One-change-at-a-time experiments: baseline/start/adherence/observations; association is not proof of cause.
 - Coach-to-habit actions, product start/stop timeline, comparable photo sets, and goal review. Add widgets if daily use warrants them.

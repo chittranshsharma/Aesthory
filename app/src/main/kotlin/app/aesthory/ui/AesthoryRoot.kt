@@ -239,13 +239,15 @@ private fun RoutinesScreen(model: MainViewModel) {
     val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> if (uri != null) model.writePack(uri) }
     val saveText = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri -> if (uri != null) model.writePack(uri) }
     Page {
-        Text("Make it a habit.", style = MaterialTheme.typography.headlineMedium)
-        Text("Pick a ready-made routine or build something that fits your day.")
-        Button(onClick = { addingRoutine = true }, enabled = !state.busy) { Text("New routine") }
-        OutlinedButton(enabled = !state.busy, onClick = { importFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Bring in a routine file") }
+        Text("Build your rhythm.", style = MaterialTheme.typography.displaySmall)
+        Text("Your repeatable steps. Your way.", style = MaterialTheme.typography.titleMedium)
+        ActionButton("Create a routine", enabled = !state.busy, onClick = { addingRoutine = true })
+        TextButton(enabled = !state.busy, onClick = { importFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import a routine file") }
         if (routines.isEmpty()) Text("Your saved routines will appear here.")
         routines.forEach { routine ->
             var menu by rememberSaveable(routine.id) { mutableStateOf(false) }
+            Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(routine.name, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
                 Box {
@@ -258,8 +260,10 @@ private fun RoutinesScreen(model: MainViewModel) {
                 }
             }
             RoutineHabits(routine, model, onEdit = { editingHabitId = it.definition.habitId; addingHabit = routine.id }, onHistory = { historyId = it })
-            FilledTonalButton(onClick = { editingHabitId = null; addingHabit = routine.id }, enabled = !state.busy) { Text("Add an action") }
-            HorizontalDivider()
+            OutlinedButton(onClick = { editingHabitId = null; addingHabit = routine.id }, enabled = !state.busy,
+                shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Add an action") }
+            }
+            }
         }
         StarterPicker(model)
     }
@@ -306,12 +310,13 @@ private fun RoutineHabits(routine: RoutineEntity, model: MainViewModel, onEdit: 
     habits.filter { showArchived || it.state != app.aesthory.routines.HabitState.ARCHIVED }.forEach { habit ->
         var expanded by rememberSaveable(habit.definition.habitId) { mutableStateOf(false) }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { expanded = !expanded }, shape = MaterialTheme.shapes.medium,
+                contentPadding = PaddingValues(vertical = 12.dp, horizontal = 0.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
-                    Text(habit.definition.title, style = MaterialTheme.typography.titleMedium)
-                    Text(when (habit.state) { app.aesthory.routines.HabitState.PAUSED -> "Taking a break"; app.aesthory.routines.HabitState.ARCHIVED -> "Archived"; else -> repeatLabel(habit.definition.schedule.toDomain(), locale) + (habit.definition.estimatedMinutes?.let { " · about $it min" } ?: "") }, style = MaterialTheme.typography.bodySmall)
+                    Text(habit.definition.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text(when (habit.state) { app.aesthory.routines.HabitState.PAUSED -> "Taking a break"; app.aesthory.routines.HabitState.ARCHIVED -> "Archived"; else -> repeatLabel(habit.definition.schedule.toDomain(), locale) + (habit.definition.estimatedMinutes?.let { " · about $it min" } ?: "") }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Less" else "Details") }
+                Text(if (expanded) "Close" else "Edit & details", modifier = Modifier.padding(start = 12.dp))
             }
             if (expanded) {
                 Text(habit.definition.instructions.ifBlank { "No instructions added yet." })
@@ -372,82 +377,6 @@ internal fun CompletionDialog(habit: CurrentHabit, model: MainViewModel, dismiss
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AnalyzeScreen(model: MainViewModel, onBack: () -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
-    val state by model.ui.collectAsStateWithLifecycle()
-    var goalName by rememberSaveable { mutableStateOf(PresentationGoal.DOCUMENT.name) }
-    val goal = PresentationGoal.valueOf(goalName)
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) model.analyze(uri, goal) }
-    Page {
-        TextButton(onClick = onBack) { Text("Back to your coach") }
-        Text("Get to know your look.", style = MaterialTheme.typography.displaySmall)
-        Text("Explore your face shape and styling ideas with a photo. It stays on your phone, and no AI setup is needed.")
-        Text("What would you like to explore?", style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PresentationGoal.entries.forEach { option -> FilterChip(
-            selected = goal == option, enabled = !state.busy,
-            onClick = { if (goal != option) { goalName = option.name; model.clearAnalysis() } },
-            label = { Text(when (option) {
-                PresentationGoal.DOCUMENT -> "Get to know my face"; PresentationGoal.MORE_LENGTH -> "Explore a longer look"
-                PresentationGoal.MORE_WIDTH -> "Explore a wider look"; PresentationGoal.SOFTER_PRESENTATION -> "Softer styling"
-                PresentationGoal.MORE_DEFINITION -> "A more defined look"
-            }) }, modifier = Modifier.heightIn(min = 48.dp),
-        ) }
-        }
-        Button(enabled = !state.busy, onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text("Choose a face photo") }
-        Text("Use an unfiltered front photo, level camera, neutral expression and even lighting. Leave space around the full face.", style = MaterialTheme.typography.bodyMedium)
-        state.photo?.let { photo ->
-            Image(photo.bitmap.asImageBitmap(), contentDescription = "Selected photo for local analysis", modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp))
-            FilledTonalButton(enabled = !state.busy, onClick = model::beginAnalyzedPhoto) { Text("Keep as a progress photo") }
-            when (val review = photo.review) {
-                is FaceReview.Recapture -> {
-                    Text("One quick photo tip", style = MaterialTheme.typography.titleLarge)
-                    review.issues.forEach { Text(captureMessage(it)) }
-                }
-                is FaceReview.Measured -> {
-                    Text("Your next style experiment", style = MaterialTheme.typography.headlineMedium)
-                    review.priorities.take(2).forEach { Text(it) }
-                    Text("This photo can help explore your look. It can't reveal hidden bones or tell you how attractive you are.", style = MaterialTheme.typography.bodyMedium)
-                    var details by rememberSaveable { mutableStateOf(false) }
-                    TextButton(onClick = { details = !details }) { Text(if (details) "Hide photo measurements" else "Curious? See photo measurements") }
-                    if (details) {
-                    val m = review.metrics
-                    val rows = listOf(
-                        "Face width / height" to m.faceWidthToHeight,
-                        "Jaw contour / cheek width" to m.jawToCheekWidth,
-                        "Inner / outer eye span" to m.innerToOuterEyeSpan,
-                        "Lower-face share" to m.lowerFaceShare,
-                        "Image-left eye-corner slope (°)" to m.imageLeftEyeTiltDegrees,
-                        "Image-right eye-corner slope (°)" to m.imageRightEyeTiltDegrees,
-                    )
-                    rows.forEach { (label, number) -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(label, modifier = Modifier.weight(1f)); Text(String.format(locale, "%.2f", number), fontWeight = FontWeight.Medium)
-                    } }
-                    }
-                    if (state.modelInstalled) {
-                        FilledTonalButton(enabled = !state.busy, onClick = { model.generateOffline(goal) }) { Text("Ask my optional AI coach") }
-                        Text("The imported language model receives these measurements, not the original photo. Its advice is a draft.", style = MaterialTheme.typography.bodySmall)
-                    } else Text("These ideas work without extra AI. Explore more in your Coach tab.", style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-        state.offlineText?.let { Text("Extra coaching ideas", style = MaterialTheme.typography.titleLarge); Text(it) }
-    }
-}
-
-private fun captureMessage(issue: CaptureIssue) = when (issue) {
-    CaptureIssue.ONE_FACE_REQUIRED -> "Choose a photo containing one clearly visible face."
-    CaptureIssue.INCOMPLETE_LANDMARKS -> "We couldn't see your whole face clearly. Try even lighting and keep hair away from your eyes."
-    CaptureIssue.IMAGE_TOO_SMALL -> "That photo is too small to check clearly. Choose the original photo rather than a small thumbnail."
-    CaptureIssue.CROPPED_FACE -> "Keep your forehead, chin and both sides of the face in frame."
-    CaptureIssue.FACE_TOO_SMALL -> "Move closer while leaving space around your face."
-    CaptureIssue.LEVEL_CAMERA -> "Level the camera and keep your head upright."
-    CaptureIssue.FACE_FORWARD -> "Face the camera straight on; avoid a side angle."
-    CaptureIssue.RELAX_EXPRESSION -> "Relax your expression and close your mouth gently."
-}
-
 @Composable
 private fun ProfileScreen(model: MainViewModel) {
     val state by model.ui.collectAsStateWithLifecycle()
@@ -483,22 +412,31 @@ private fun ProfileScreen(model: MainViewModel) {
     }
     Page {
         Text(state.profile?.displayName?.let { "Made for $it." } ?: "Make it yours.", style = MaterialTheme.typography.displaySmall)
-        Text("Your goals, your pace. Change the plan whenever life changes.")
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer), modifier = Modifier.fillMaxWidth()) {
+        Text("Everything that moves you forward.", style = MaterialTheme.typography.titleMedium)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Your coach is included", style = MaterialTheme.typography.headlineMedium)
-                Text("Your daily plan, care guides and photo checks are ready. No AI setup needed.")
+                Text("Your next chapter", style = MaterialTheme.typography.headlineLarge)
+                Text("Set the goals. Keep a record. See what sticks.")
+                ActionButton("About you & your goals", onClick = { editing = true })
             }
         }
-        Button(onClick = { editing = true }) { Text("About you & your goals") }
-        FilledTonalButton(onClick = { section = "photos" }) { Text("My progress photos") }
-        FilledTonalButton(onClick = { section = "library" }) { Text("Products & references") }
-        FilledTonalButton(onClick = { section = "steps" }) { Text("Daily steps") }
-        FilledTonalButton(onClick = { section = "workouts" }) { Text("Workouts") }
-        FilledTonalButton(onClick = { section = "nutrition" }) { Text("Nutrition") }
-        FilledTonalButton(onClick = { section = "weekly" }) { Text("Weekly review & targets") }
-        OutlinedButton(onClick = { section = "reminders"; model.refreshTiming() }) { Text("Reminders & timers") }
-        OutlinedButton(onClick = { section = "backup" }) { Text("Backup & restore") }
+        SectionHeading("See your progress")
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            DestinationRow("My progress photos", "Your private before, after and in-between.") { section = "photos" }
+            DestinationRow("Weekly review & targets", "What you finished. Where to focus next.") { section = "weekly" }
+        }
+        SectionHeading("Fuel & movement")
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            DestinationRow("Daily steps", "Connect your activity. See your week.") { section = "steps" }
+            DestinationRow("Workouts", "Your sessions, exercises and sets.") { section = "workouts" }
+            DestinationRow("Nutrition", "Screenshot in. Calories and macros saved.") { section = "nutrition" }
+        }
+        SectionHeading("Your toolkit")
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            DestinationRow("Products & references", "Everything you use and want to remember.") { section = "library" }
+            DestinationRow("Reminders & timers", "A nudge to start. Time to focus.") { section = "reminders"; model.refreshTiming() }
+            DestinationRow("Backup & restore", "Keep a password-protected copy.") { section = "backup" }
+        }
         measurements.firstOrNull()?.let { latest ->
             SectionHeading("Your measurements")
             latest.values.heightCm?.let { Text("Height: $it cm") }

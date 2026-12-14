@@ -66,6 +66,8 @@ data class AppState(
     val busy: Boolean = false,
     val message: String? = null,
     val photo: AnalyzedPhoto? = null,
+    val photoTools: Set<app.aesthory.face.StyleTool> = setOf(app.aesthory.face.StyleTool.HAIR),
+    val photoTone: app.aesthory.profile.CoachingTone? = null,
     val offlineText: String? = null,
     val modelInstalled: Boolean = false,
     val keyConfigured: Boolean = false,
@@ -329,10 +331,21 @@ class MainViewModel(
         state.update { it.copy(photo = result) }
     }
     fun clearAnalysis() { if (!state.value.busy) state.update { it.copy(photo = null, offlineText = null) } }
-    fun generateOffline(goal: PresentationGoal) = action {
+    fun setPhotoOptions(tools: Set<app.aesthory.face.StyleTool>, tone: app.aesthory.profile.CoachingTone) {
+        if (!state.value.busy) state.update { it.copy(photoTools = tools.toSet(), photoTone = tone, offlineText = null) }
+    }
+    fun changePhotoGoal(goal: PresentationGoal) {
+        if (!state.value.busy) state.update {
+            val photo = it.photo
+            val review = photo?.review as? FaceReview.Measured
+            it.copy(photo = if (review != null) photo.copy(review = review.copy(goal = goal)) else photo, offlineText = null)
+        }
+    }
+    fun generateOffline() = action {
         val report = state.value.photo?.review as? FaceReview.Measured ?: error("Analyze a suitable photo first.")
         state.update { it.copy(offlineText = null) }
-        val answer = offline.review(report, goal)
+        val answer = offline.review(report, state.value.photoTools,
+            state.value.photoTone ?: state.value.profile?.tone ?: app.aesthory.profile.CoachingTone.DIRECT)
         state.update { it.copy(offlineText = answer) }
     }
     fun importModel(uri: Uri) = action {

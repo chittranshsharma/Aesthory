@@ -26,7 +26,7 @@ data class FaceMetrics(
 
 sealed interface FaceReview {
     data class Recapture(val issues: List<CaptureIssue>) : FaceReview
-    data class Measured(val metrics: FaceMetrics, val priorities: List<String>) : FaceReview
+    data class Measured(val metrics: FaceMetrics, val goal: PresentationGoal) : FaceReview
 }
 
 /** All inputs are image-pixel coordinates, never independently scaled normalized x/y values. */
@@ -55,6 +55,9 @@ fun reviewFaceGeometry(
     if (height < 200 || width < 140 || eyeAxis.length() < 20 || distance(33, 263) < 20 || distance(33, 133) < 5 || distance(263, 362) < 5) {
         return FaceReview.Recapture(listOf(CaptureIssue.FACE_TOO_SMALL))
     }
+    if (distance(172, 397) < 20 || distance(133, 362) < 5 || distance(2, 152) < 20) {
+        return FaceReview.Recapture(listOf(CaptureIssue.INCOMPLETE_LANDMARKS))
+    }
     val horizontal = eyeAxis / eyeAxis.length()
     val down = FacePoint(-horizontal.y, horizontal.x)
     val roll = Math.toDegrees(atan2(horizontal.y, horizontal.x))
@@ -77,16 +80,5 @@ fun reviewFaceGeometry(
         distance(133, 362) / distance(33, 263), distance(2, 152) / height,
         tilt(eyePairs[0].first, eyePairs[0].second), tilt(eyePairs[1].first, eyePairs[1].second),
     )
-    val styleOption = when (goal) {
-        PresentationGoal.DOCUMENT -> "Keep this camera angle, lighting and distance for your next comparison. It'll be easier to see which styling changes you like."
-        PresentationGoal.MORE_LENGTH -> "Try a little more height in your hairstyle and less volume at the sides. See whether you prefer it; this changes presentation, not bones."
-        PresentationGoal.MORE_WIDTH -> "Try a little more width in your hairstyle, or compare wider glasses if you already have them. Keep the camera setup the same when comparing."
-        PresentationGoal.SOFTER_PRESENTATION -> "Try softer hair or beard outlines, or rounder frames if you wear glasses. Choose what feels right to you; there isn't one perfect face shape."
-        PresentationGoal.MORE_DEFINITION -> "Compare a tidier hair or beard outline in the same lighting. A different shadow doesn't mean your jaw bones changed."
-    }
-    return FaceReview.Measured(metrics, listOf(
-        styleOption,
-        "Change one thing at a time. Notice what you prefer before trying something else.",
-        "These are apparent 2D surface proportions. A photo cannot establish hidden facial bones, exact anatomy, or a scientifically objective PSL rating.",
-    ))
+    return FaceReview.Measured(metrics, goal)
 }

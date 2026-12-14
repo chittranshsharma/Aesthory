@@ -3,7 +3,9 @@ package app.aesthory.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,22 +60,28 @@ internal fun TodayScreen(model: MainViewModel, onRoutines: () -> Unit, onAnalyze
                 }
                 guidance.next?.let { next ->
                     Text(next.habit.definition.title, style = MaterialTheme.typography.titleLarge)
-                    Button(enabled = !state.busy, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onPrimary, contentColor = MaterialTheme.colorScheme.primary), onClick = {
+                    Button(enabled = !state.busy, shape = MaterialTheme.shapes.medium,
+                        contentPadding = PaddingValues(16.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onPrimary, contentColor = MaterialTheme.colorScheme.primary), onClick = {
                         if (next.habit.definition.tracking.kind == TrackingKind.DURATION) { if (timer == null) model.startTimer(next.habit.definition.habitId) else model.requestTimer() } else complete(next.habit)
                     }) { Text(if (next.habit.definition.tracking.kind == TrackingKind.DURATION) { if (timer == null) "Start timer" else "Open timer" } else if (next.habit.definition.tracking.kind == TrackingKind.CHECKBOX) "Did it!" else "Check in") }
                 }
             }
         }
         if (items.isNotEmpty()) {
-            SectionHeading("Your daily actions", "Small wins count.")
+            SectionHeading("Make it happen", "Tap an action to check in. You can undo it.")
             items.forEach { item ->
                 val done = item.event?.status == CompletionStatus.DONE
                 var expanded by rememberSaveable(item.habit.definition.habitId) { mutableStateOf(false) }
+                val fill by animateColorAsState(if (done) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surface, label = "Action completion")
+                Surface(color = fill, contentColor = if (done) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface,
+                    shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.animateContentSize()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Checkbox(checked = done, enabled = !state.busy,
-                            modifier = Modifier.semantics { contentDescription = if (done) "Undo ${item.habit.definition.title}" else "Complete ${item.habit.definition.title}" },
-                            onCheckedChange = { if (done) model.undo(item.habit.definition.habitId) else complete(item.habit) })
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth().toggleable(value = done, role = Role.Checkbox, enabled = !state.busy,
+                            onValueChange = { if (done) model.undo(item.habit.definition.habitId) else complete(item.habit) })
+                            .padding(16.dp).heightIn(min = 48.dp)) {
+                        Checkbox(checked = done, enabled = !state.busy, onCheckedChange = null)
                         Column(Modifier.weight(1f)) {
                             Text(item.habit.definition.title, style = MaterialTheme.typography.titleMedium)
                             Text(when (item.event?.status) {
@@ -80,21 +89,22 @@ internal fun TodayScreen(model: MainViewModel, onRoutines: () -> Unit, onAnalyze
                                 else -> item.habit.definition.estimatedMinutes?.let { "About $it min" } ?: "At your pace"
                             }, style = MaterialTheme.typography.bodySmall)
                         }
-                        TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Less" else "How to") }
                     }
+                    TextButton(onClick = { expanded = !expanded }, modifier = Modifier.padding(horizontal = 12.dp)) { Text(if (expanded) "Close instructions" else "How to · reminders & timer") }
                     if (expanded) {
-                        Text(item.habit.definition.instructions.ifBlank { "Make this action yours. You can add instructions in your routine." }, modifier = Modifier.padding(start = 48.dp, bottom = 8.dp))
+                        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                        Text(item.habit.definition.instructions.ifBlank { "Make this action yours. You can add instructions in your routine." })
                         TextButton(enabled = !state.busy, onClick = { model.logHabit(item.habit.definition.habitId, CompletionInput(CompletionStatus.SKIPPED)) }) { Text("Skip today") }
                         StartTimerButton(model, item.habit.definition.habitId)
                         ActionReminderButton(model, item.habit.definition.habitId)
+                        }
                     }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
             }
             TextButton(onClick = onRoutines) { Text("Change my routines") }
         } else StarterPicker(model)
-        FilledTonalButton(onClick = onAnalyze, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Explore my look with a photo") }
-        Text("Your actions and photo check work right away. No extra AI download needed.", style = MaterialTheme.typography.bodySmall)
+        DestinationRow("Get my style review", "A photo, a goal, and a specific next move.", onAnalyze)
     }
     logging?.let { CompletionDialog(it, model) { logging = null } }
 }
@@ -140,8 +150,8 @@ internal fun CoachScreen(model: MainViewModel, onPhoto: () -> Unit) {
     Page {
         Text("Your coach is ready.", style = MaterialTheme.typography.displaySmall)
         Text("Pick a topic. Find a clear next step for your skin, hair, style or fitness.")
-        FilledTonalButton(onClick = onPhoto, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Try a photo check") }
-        Text("Explore your face shape and styling ideas. Your photo stays on your phone.", style = MaterialTheme.typography.bodySmall)
+        ActionButton("Get my style review", onClick = onPhoto)
+        Text("Measured observations. Styling priorities. No upload or AI setup.", style = MaterialTheme.typography.bodySmall)
         Text("What are you curious about?", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(query, { query = it }, label = { Text("Search skincare, jaw, hair…") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
