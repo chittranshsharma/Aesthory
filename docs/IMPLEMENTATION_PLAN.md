@@ -35,7 +35,7 @@ Routine JSON files, readable text plans and portable encrypted backup/restore ar
 
 ## 5. Specialist text coaching and knowledge
 
-Built-in rules, five starter routines and 11 searchable guides now work without a language model. Guide sources, forum terminology and procedure education are distinguished; procedure material is age-gated. This is a small curated library, not exhaustive forum knowledge or weight training. Hosted generation/retrieval evaluation below remains pending.
+Built-in rules, five starter routines and 11 searchable guides now work without a language model. Guide sources, forum terminology and procedure education are distinguished; procedure material is age-gated. This is a small curated library, not exhaustive forum knowledge or weight training. Groq single-turn specialist questions and opt-in vision requests are wired. Authenticated evaluation, structured validation, retrieval and memory remain pending.
 
 - Load common policy plus one Skin/Hair/Face/Physique/Mentor prompt with small user-approved context; no five-model fan-out.
 - Curate licensed/attributed dermatology and training sources, dates, and evidence grades; small local full-text retrieval first. Forums remain anecdotal/untrusted.
@@ -45,7 +45,7 @@ Built-in rules, five starter routines and 11 searchable guides now work without 
 
 ## 6. Private photos and AI photo review
 
-Local pilot delivered early: Photo Picker preview, bundled MediaPipe, capture gates, aspect-correct proportions, goal-based styling options and optional imported LiteRT-LM draft path. Saved private photos now have date/area/view/notes, basic earlier/later comparison, Recently deleted/undo, metadata stripping, bounded thumbnails and encrypted recovery. See LOCAL_ANALYSIS.md and BACKUPS.md. Alignment, CameraX, app lock, hosted photo review, actual optional-model evaluation and remaining gates below are pending.
+Local pilot delivered early: Photo Picker preview, bundled MediaPipe, capture gates, aspect-correct proportions, goal-based styling options and optional Groq review with per-request consent. Saved private photos now have date/area/view/notes, basic earlier/later comparison, Recently deleted/undo, metadata stripping, bounded thumbnails and encrypted recovery. See LOCAL_ANALYSIS.md and BACKUPS.md. Alignment, CameraX, app lock, authenticated vision evaluation and remaining gates below are pending.
 
 - Photo Picker, private originals, metadata-stripped outgoing derivatives, bounded thumbnails, view/date tags, notes, delete/undo, alignment and comparison. CameraX only when guided capture is built.
 - Quality checks, selected-image preview, explicit remote consent. No public image URL or facial-identity database.

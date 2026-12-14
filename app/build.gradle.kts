@@ -14,8 +14,8 @@ android {
         applicationId = "app.aesthory"
         minSdk = 28
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.9.0"
+        versionCode = 10
+        versionName = "0.10.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -54,7 +54,6 @@ dependencies {
     implementation(libs.lifecycle.compose)
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.mediapipe.vision)
-    implementation(libs.litertlm)
     implementation(libs.tink)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

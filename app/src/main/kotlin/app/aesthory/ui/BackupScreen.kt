@@ -35,13 +35,13 @@ internal fun BackupScreen(model: MainViewModel, backLabel: String = "Back to you
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Your backup is restored.", style = MaterialTheme.typography.headlineMedium)
-                    Text("Your saved records are ready. Restored timers and reminders are paused. Your AI key and extra model files stay as they were on this phone.")
+                    Text("Your saved records are ready. Restored timers and reminders are paused. Your Groq key stays on this phone.")
                 }
             }
         }
         if (state.profile != null) {
         SectionHeading("Make a backup")
-        Text("Includes your records, products, references, photos, timer time and reminder choices. Recently deleted photos are included. API keys and extra model files stay out.")
+        Text("Includes your records, products, references, photos, timer time and reminder choices. Recently deleted photos are included. Your Groq key is excluded.")
         lastBackup?.let { Text("Last saved on this phone: ${backupDate(it)}", style = MaterialTheme.typography.bodySmall) }
         Button(enabled = !state.busy, onClick = { creating = true }) { Text("Make a backup") }
         state.backup?.let { ready ->
@@ -86,7 +86,7 @@ internal fun BackupScreen(model: MainViewModel, backLabel: String = "Back to you
             text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Made ${backupDate(preview.summary.createdAtMillis)}")
                 BackupCounts(preview.summary)
-                Text("This replaces your current records, photos, timer and reminder choices. Restored timers and reminders start paused. Your AI key and extra model files won't change.")
+                Text("This replaces your current records, photos, timer and reminder choices. Restored timers and reminders start paused. Your Groq key won't change.")
                 Text("If you need your current records too, save a backup of them first.")
                 if (state.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); Text("Restoring your records and photos…") }
             } },

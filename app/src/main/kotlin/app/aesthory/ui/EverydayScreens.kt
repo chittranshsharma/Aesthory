@@ -152,6 +152,23 @@ internal fun CoachScreen(model: MainViewModel, onPhoto: () -> Unit) {
         Text("Pick a topic. Find a clear next step for your skin, hair, style or fitness.")
         ActionButton("Get my style review", onClick = onPhoto)
         Text("Measured observations. Styling priorities. No upload or AI setup.", style = MaterialTheme.typography.bodySmall)
+        val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+        if (state.keyConfigured) {
+            var question by remember { mutableStateOf("") }
+            var specialist by rememberSaveable { mutableStateOf(CoachMode.LOOKSMAX_MENTOR) }
+            SectionHeading("Ask Groq", "Send your question and chosen topic to Groq. Each question starts fresh.")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CoachMode.entries.forEach { mode ->
+                    FilterChip(selected = specialist == mode, onClick = { specialist = mode },
+                        label = { Text(mode.displayName) }, modifier = Modifier.heightIn(min = 48.dp))
+                }
+            }
+            OutlinedTextField(question, { if (it.length <= 2000) question = it }, enabled = !state.busy,
+                label = { Text("What do you want to improve?") }, modifier = Modifier.fillMaxWidth(),
+                supportingText = { Text("${question.length} / 2000") })
+            ActionButton("Send question to Groq", !state.busy && question.isNotBlank()) { focusManager.clearFocus(); model.askCoach(specialist, question) }
+            state.coachAnswer?.let { Text(it) }
+        } else Text("Want to ask a question? Connect your key in You → Groq AI.")
         Text("What are you curious about?", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(query, { query = it }, label = { Text("Search skincare, jaw, hair…") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

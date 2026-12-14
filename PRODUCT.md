@@ -8,7 +8,7 @@ android
 
 ## Stack
 
-Delegated by the user: native Kotlin and Jetpack Compose with Material 3. Room for structured records, Coroutines/Flow and ViewModels for state, Android Keystore for encrypted credentials. DataStore remains available for future ordinary preferences when needed. Android 9+ (API 28), compile/target API 37; current Compose dependencies require API 37. Bundled MediaPipe face landmarks and optional LiteRT-LM support local analysis/coaching. The user reports an 8 GB+ RAM phone; exact model/chipset and on-phone benchmarks remain unknown.
+Delegated by the user: native Kotlin and Jetpack Compose with Material 3. Room for structured records, Coroutines/Flow and ViewModels for state, Android Keystore for encrypted credentials. DataStore remains available for future ordinary preferences when needed. Android 9+ (API 28), compile/target API 37; current Compose dependencies require API 37. Bundled MediaPipe and rules support local analysis. Groq is the only generative provider. The user reports an 8 GB+ RAM phone; exact model/chipset and on-phone benchmarks remain unknown.
 
 ## Users and purpose
 
@@ -71,7 +71,7 @@ Five specialist segments: Skin, Hair & Scalp, Facial Aesthetics, Physique, and L
 
 Private photo assessment is core: user-selected 2D images, quality checks, visible observations/ratios and uncertainty, prioritized suggestions, and proposed habits. Do not call ordinary photos a validated 3D/medical scan or infer identity, age, ethnicity, hormones, exact body fat, skeletal dimensions, or a scientifically objective PSL score. See COACHING_SPEC.md for the report contract, source grading, and evaluation gates.
 
-The first local path uses an existing licensed pretrained landmark bundle, deterministic geometry, and preference-based presentation options. It is not a custom-trained aesthetics model. A compatible imported LiteRT-LM model can produce a separate offline coaching draft from measurements without sending the original photo to a provider. This must not overwrite measured facts or imply evaluated medical/attractiveness performance.
+The first local path uses an existing licensed pretrained landmark bundle, deterministic geometry, and preference-based presentation options. It is not a custom-trained aesthetics model. An optional Groq second opinion requires a separate confirmation for every image. This must not overwrite measured facts or imply evaluated medical/attractiveness performance.
 
 Specialist instructions and retrieval of curated sources configure the hosted model; this is not model-weight training. Forum material can inform questions, language, and user preferences while remaining labeled anecdotal. No blanket scraping/training on forum content or private photos.
 

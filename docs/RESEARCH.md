@@ -67,3 +67,7 @@ User explicitly selected **Aesthory**, the premium aesthetics direction, on 2026
 ## Style-review revision — checked 2026-11-07
 
 Rechecked the [MediaPipe Face Landmarker overview](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker/index), [AAD skin basics](https://www.aad.org/public/everyday-care/skin-care-basics/care/skin-care-budget), [AAD hair-care guidance](https://www.aad.org/public/everyday-care/hair-scalp-care/hair/healthy-hair-tips) and [AAO mewing guidance](https://aaoinfo.org/whats-trending/is-mewing-bad-for-you/). Landmark output is a surface estimate, not a clinical anatomy or attractiveness verdict. The new reversible hair/frame/grooming experiments are authored style heuristics, not conclusions validated by these medical sources. No forum corpus was scraped into weights or promoted to clinical evidence.
+
+## Groq routing — 2026-12-14
+
+Checked [vision](https://console.groq.com/docs/vision), [API reference](https://console.groq.com/docs/api-reference) and [rate limits](https://console.groq.com/docs/rate-limits). Before each send the client checks the available models. The preview vision route requires explicit confirmation. An unauthenticated workstation probe returned HTTP 401 from both models and chat/completions. No authenticated response or account tier verified.

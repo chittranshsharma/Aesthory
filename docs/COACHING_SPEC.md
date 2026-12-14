@@ -58,11 +58,9 @@ The shipped local path now returns descriptive observations plus a prioritized s
 
 ## Initial Groq routing — checked 2026-10-31
 
-Groq is an optional enhancement; it is no longer the only inference path. The built-in MediaPipe model runs on-device for landmarks. Local geometry gates frame size, face count, cropping, roll, coarse pose skew and expression before computing ratios. The initial heuristic gates are not clinically calibrated. The current report measures face breadth/height, jaw-contour/cheek width, inner/outer eye span, lower-face share and bilateral eye-corner slope in an eye-aligned coordinate frame. These measure the photograph's surface projection, not bone structure, classic clinical fWHR, hairline-based facial thirds, or objective PSL attractiveness.
+Groq is optional. The built-in MediaPipe model runs on-device for landmarks. Local geometry gates frame size, face count, cropping, roll, coarse pose skew and expression before computing ratios. The initial heuristic gates are not clinically calibrated. The current report measures face breadth/height, jaw-contour/cheek width, inner/outer eye span, lower-face share and bilateral eye-corner slope in an eye-aligned coordinate frame. These measure the photograph's surface projection, not bone structure, classic clinical fWHR, hairline-based facial thirds, or objective PSL attractiveness.
 
-An optional trusted .litertlm model can be imported into private storage, then run with LiteRT-LM on the CPU for short, separate coaching drafts based on measured context. No weights are downloaded automatically, uploaded to GitHub, or newly trained here. Imports are streamed, size-bounded, hashed, container-checked and runtime-initialized before atomic replacement; failure preserves the previous model. The user has 8 GB+ RAM; test a small compatible quantized model first. Phone memory/latency/quality remain evaluation work. Successful copying alone is not a compatible-model claim. Exact calculations, runtime limits and evaluation gates live in LOCAL_ANALYSIS.md.
-
-Local model import is distinct from Groq-key setup. The pretrained landmark model is bundled under its documented Apache-2.0 license and pinned SHA-256; optional language-model licenses/access remain model-specific. Prompt assets set behavior, and measured facts remain a separate report from any generated opinion.
+Groq is the sole optional generative service. The app checks model access before sending a single question or an explicitly confirmed preview image. Answers are temporary plain text. Specialist prompts and the built-in guide library remain separate. Account limits and real response quality require authenticated testing.
 
 | Task | Candidate | Reason and constraint |
 | --- | --- | --- |

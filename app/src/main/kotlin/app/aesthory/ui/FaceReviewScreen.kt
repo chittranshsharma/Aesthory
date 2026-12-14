@@ -32,7 +32,7 @@ internal fun AnalyzeScreen(model: MainViewModel, onBack: () -> Unit) {
     Page {
         TextButton(onClick = onBack) { Text("Back to your coach") }
         Text("Your look. Your next move.", style = MaterialTheme.typography.displaySmall)
-        Text("Find a styling direction from your photo and your preferences. Everything stays on your phone.")
+        Text("Find a styling direction from your photo and your preferences. The first review runs on your phone.")
         ActionButton(if (state.photo == null) "Choose a face photo" else "Choose another photo", enabled = !state.busy) {
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
@@ -70,15 +70,20 @@ internal fun AnalyzeScreen(model: MainViewModel, onBack: () -> Unit) {
                 is FaceReview.Measured -> {
                     val plan = remember(review, tools, tone) { buildFaceStylePlan(review.metrics, review.goal, tools, tone) }
                     FacePlanContent(plan, review)
-                    if (state.modelInstalled) {
-                        OutlinedButton(enabled = !state.busy, onClick = model::generateOffline, shape = MaterialTheme.shapes.medium) { Text("Explore with my optional AI") }
-                        Text("Your imported model receives this report and your selections, not the photo. Its answer is an unverified draft.", style = MaterialTheme.typography.bodySmall)
-                    }
+                    if (state.keyConfigured) {
+                        var confirm by remember(photo, goal, tools, tone) { mutableStateOf(false) }
+                        OutlinedButton(enabled = !state.busy, onClick = { confirm = true }) { Text("Ask Groq about this photo") }
+                        if (confirm) AlertDialog(onDismissRequest = { confirm = false },
+                            title = { Text("Share this photo with Groq?") },
+                            text = { Text("Groq’s preview vision model will receive a resized copy of this photo, its measurements, your goal, styling choices and tone. This uses your account quota. No other photos or records are included.") },
+                            confirmButton = { TextButton(onClick = { confirm = false; model.askAboutPhoto() }) { Text("Send once") } },
+                            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Keep private") } })
+                    } else Text("For a second opinion, connect Groq in You → Groq AI.")
                 }
             }
             ActionButton("Keep as a progress photo", enabled = !state.busy, onClick = model::beginAnalyzedPhoto)
         }
-        state.offlineText?.let { Text("Optional AI draft", style = MaterialTheme.typography.headlineMedium); Text(it) }
+        state.photoAnswer?.let { Text("Groq’s second opinion", style = MaterialTheme.typography.headlineMedium); Text(it) }
     }
 }
 

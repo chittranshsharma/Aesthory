@@ -1,6 +1,6 @@
 package app.aesthory.coaching
 
-/** Candidates checked against Groq's catalog; account access is supplied by a future connection check. */
+/** Candidates checked against Groq's catalog; the app checks account access before each request. */
 enum class GroqModel(val id: String) {
     QUICK_TEXT("openai/gpt-oss-20b"),
     DETAILED_TEXT("openai/gpt-oss-120b"),

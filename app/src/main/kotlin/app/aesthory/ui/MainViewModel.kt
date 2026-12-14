@@ -7,7 +7,7 @@ import java.time.ZoneId
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.aesthory.coaching.GroqConnection
-import app.aesthory.coaching.OfflineCoach
+import app.aesthory.coaching.CoachMode
 import app.aesthory.coaching.StarterRoutine
 import app.aesthory.data.AesthoryRepository
 import app.aesthory.data.HabitDraft
@@ -68,8 +68,8 @@ data class AppState(
     val photo: AnalyzedPhoto? = null,
     val photoTools: Set<app.aesthory.face.StyleTool> = setOf(app.aesthory.face.StyleTool.HAIR),
     val photoTone: app.aesthory.profile.CoachingTone? = null,
-    val offlineText: String? = null,
-    val modelInstalled: Boolean = false,
+    val photoAnswer: String? = null,
+    val coachAnswer: String? = null,
     val keyConfigured: Boolean = false,
     val packToShare: RoutinePack? = null,
     val packToImport: RoutinePack? = null,
@@ -88,7 +88,6 @@ data class AppState(
 class MainViewModel(
     private val repository: AesthoryRepository,
     private val faces: LocalFaceAnalyzer,
-    private val offline: OfflineCoach,
     private val keys: GroqKeyStore,
     private val groq: GroqConnection,
     private val routineFiles: RoutineFiles,
@@ -321,46 +320,52 @@ class MainViewModel(
         try {
             timing.prepareForRestore()
             try { vault.restoreBackup(requireNotNull(state.value.restorePreview).token) } finally { timing.refresh() }
-            state.update { it.copy(restorePreview = null, restoreComplete = true, workoutDraft = null, nutritionDraft = null, nutritionConflict = null, photo = null, offlineText = null, editingPhoto = null, photoSource = null, saveAnalyzedPhoto = false, message = "Your backup is restored.") }
+            state.update { it.copy(restorePreview = null, restoreComplete = true, coachAnswer = null, workoutDraft = null, nutritionDraft = null, nutritionConflict = null, photo = null, photoAnswer = null, editingPhoto = null, photoSource = null, saveAnalyzedPhoto = false, message = "Your backup is restored.") }
         } finally { state.update { it.copy(restorePreview = null) } }
     }
 
     fun analyze(uri: Uri, goal: PresentationGoal) = action {
-        state.update { it.copy(photo = null, offlineText = null) }
+        state.update { it.copy(photo = null, photoAnswer = null) }
         val result = faces.analyze(uri, goal)
         state.update { it.copy(photo = result) }
     }
-    fun clearAnalysis() { if (!state.value.busy) state.update { it.copy(photo = null, offlineText = null) } }
+    fun clearAnalysis() { if (!state.value.busy) state.update { it.copy(photo = null, photoAnswer = null) } }
     fun setPhotoOptions(tools: Set<app.aesthory.face.StyleTool>, tone: app.aesthory.profile.CoachingTone) {
-        if (!state.value.busy) state.update { it.copy(photoTools = tools.toSet(), photoTone = tone, offlineText = null) }
+        if (!state.value.busy) state.update { it.copy(photoTools = tools.toSet(), photoTone = tone, photoAnswer = null) }
     }
     fun changePhotoGoal(goal: PresentationGoal) {
         if (!state.value.busy) state.update {
             val photo = it.photo
             val review = photo?.review as? FaceReview.Measured
-            it.copy(photo = if (review != null) photo.copy(review = review.copy(goal = goal)) else photo, offlineText = null)
+            it.copy(photo = if (review != null) photo.copy(review = review.copy(goal = goal)) else photo, photoAnswer = null)
         }
     }
-    fun generateOffline() = action {
-        val report = state.value.photo?.review as? FaceReview.Measured ?: error("Analyze a suitable photo first.")
-        state.update { it.copy(offlineText = null) }
-        val answer = offline.review(report, state.value.photoTools,
-            state.value.photoTone ?: state.value.profile?.tone ?: app.aesthory.profile.CoachingTone.DIRECT)
-        state.update { it.copy(offlineText = answer) }
+    fun askCoach(mode: CoachMode, question: String) = action("Couldn’t reach Groq. Check your connection or key and try again.") {
+        state.update { it.copy(coachAnswer = null) }
+        val reply = groq.ask(mode, question.trim())
+        state.update { it.copy(coachAnswer = mode.displayName + " · " + question.trim() + "\n\n" + reply) }
     }
-    fun importModel(uri: Uri) = action {
-        offline.importModel(uri)
-        state.update { it.copy(modelInstalled = true, message = "Local model imported and initialized on this device. Review generated advice before using it.") }
+
+    fun askAboutPhoto() = action("Photo review failed. Check your connection and Groq access.") {
+        val current = state.value
+        val photo = requireNotNull(current.photo)
+        val report = photo.review as FaceReview.Measured
+        state.update { it.copy(photoAnswer = null) }
+        val reply = groq.ask(CoachMode.FACIAL_AESTHETICS,
+            "Goal: " + goalLabel(report.goal) + ". Styling options: " + current.photoTools.joinToString { it.label } +
+                ". Tone: " + (current.photoTone ?: current.profile?.tone) + ". Local 2D estimates: " + report.metrics +
+                ". Use only selected options. If none are selected, describe observations only.", photo.bitmap)
+        state.update { it.copy(photoAnswer = reply) }
     }
-    fun removeModel() = action { offline.removeModel(); state.update { it.copy(modelInstalled = false, offlineText = null) } }
+
     fun saveKey(value: String, onSaved: () -> Unit) = action {
         withContext(Dispatchers.IO) { keys.save(value) }
-        state.update { it.copy(keyConfigured = true, message = "Key saved encrypted on this device.") }
+        state.update { it.copy(keyConfigured = true, photoAnswer = null, coachAnswer = null, message = "Key saved encrypted on this device.") }
         onSaved()
     }
     fun deleteKey() = action {
         withContext(Dispatchers.IO) { keys.delete() }
-        state.update { it.copy(keyConfigured = false, message = "API key removed.") }
+        state.update { it.copy(keyConfigured = false, photoAnswer = null, coachAnswer = null, message = "API key removed.") }
     }
     fun testKey() = action {
         val models = groq.test()
@@ -371,8 +376,7 @@ class MainViewModel(
     private fun refreshCredentials() {
         viewModelScope.launch {
             val configured = withContext(Dispatchers.IO) { keys.isConfigured() }
-            val installed = withContext(Dispatchers.IO) { offline.isInstalled() }
-            state.update { it.copy(keyConfigured = configured, modelInstalled = installed) }
+            state.update { it.copy(keyConfigured = configured) }
         }
     }
 
@@ -383,7 +387,7 @@ class MainViewModel(
             try { block() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) {
-                val message = (failure as? WorkoutImportError)?.message ?: (failure as? app.aesthory.backup.VaultUserError)?.message ?: errorMessage ?: when (failure) {
+                val message = (failure as? app.aesthory.coaching.GroqError)?.message ?: (failure as? WorkoutImportError)?.message ?: (failure as? app.aesthory.backup.VaultUserError)?.message ?: errorMessage ?: when (failure) {
                     is IllegalArgumentException -> "Check the entered values or selected file and try again."
                     is java.io.IOException -> "The file or connection could not be read. Your saved records are unchanged."
                     else -> "We couldn't finish that. Check what you entered or try again in a moment."

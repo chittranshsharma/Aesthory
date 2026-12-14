@@ -38,6 +38,10 @@ Connect Health Connect under **You → Daily steps** to see seven days of activi
 
 **Nutrition.** Pick a screenshot under **You → Nutrition**. Aesthory reads calories, protein, carbs, and fat on your phone. Check the date, correct any numbers, and save. You can also enter totals by hand. Each date holds one daily snapshot, and repeated screenshots are detected.
 
+## Ask a coach
+
+Connect your own free-plan key in **You → Groq AI**. In **Coach**, choose skin, hair, face and style, fitness, or general coaching. Each question starts fresh. For a second opinion on a style review, confirm **Send once** to share that photo, its measurements and your styling preferences with Groq. Your journal stays private.
+
 ## Keep progress private
 
 Save progress photos with dates, views, and notes, then compare earlier and later entries side by side. Your records live on your phone, and setup works without an account or API key. Built-in coaching, photo checks, and screenshot reading run on the device.

@@ -385,9 +385,8 @@ private fun ProfileScreen(model: MainViewModel) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var section by rememberSaveable { mutableStateOf<String?>(null) }
     var extras by rememberSaveable { mutableStateOf(false) }
-    var local by rememberSaveable { mutableStateOf(false) }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     var key by remember { mutableStateOf("") }
-    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) model.importModel(uri) }
     if (section != null) {
         BackHandler { section = null }
         when (section) {
@@ -444,32 +443,24 @@ private fun ProfileScreen(model: MainViewModel) {
             Text("${measurements.size} saved check-in(s). Add new measurements in About you.", style = MaterialTheme.typography.bodySmall)
         }
         HorizontalDivider()
-        SectionHeading("Extra AI tools", "Optional extras for people who want to experiment.")
-        TextButton(onClick = { extras = !extras }) { Text(if (extras) "Close extra AI tools" else "Set up optional AI") }
+        SectionHeading("Groq AI", "Connect your own key for coaching.")
+        TextButton(onClick = { extras = !extras }) { Text(if (extras) "Close Groq settings" else "Set up Groq") }
         if (extras) {
             Text("Groq connection", style = MaterialTheme.typography.titleLarge)
-            Text("Already use Groq? Save your own API key here. Keep your account on its Free plan. For now this checks your connection; built-in coaching works without it.")
+            Text("Already use Groq? Save your own API key here. Keep your account on its Free plan. Ask a question in Coach or send a photo from your style review. Each request needs your tap.")
             OutlinedTextField(key, { key = it }, label = { Text("Groq API key") }, visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, modifier = Modifier.fillMaxWidth())
-            Button(enabled = !state.busy && key.isNotBlank(), onClick = { model.saveKey(key) { key = "" } }) { Text("Save my key") }
+            Button(enabled = !state.busy && key.isNotBlank(), onClick = { model.saveKey(key) { key = ""; focusManager.clearFocus() } }) { Text("Save my key") }
             TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.groq.com/keys"))) }) { Text("Get a Groq key") }
             if (state.keyConfigured) {
                 Text("Your key is saved securely. Testing contacts Groq; it doesn't check your billing plan.")
                 OutlinedButton(enabled = !state.busy, onClick = model::testKey) { Text("Check connection") }
                 TextButton(enabled = !state.busy, onClick = model::deleteKey) { Text("Remove my key") }
             }
-            TextButton(onClick = { local = !local }) { Text(if (local) "Close advanced offline AI" else "Advanced: offline AI") }
-            if (local) {
-                Text("For experienced users: import a trusted CPU-compatible .litertlm model. This adds experimental written suggestions and can use substantial storage and memory. It's separate from the included guidance.")
-                Text(if (state.modelInstalled) "An extra offline AI model is installed." else "No extra model installed. Your built-in coach is ready anyway.")
-                Button(enabled = !state.busy, onClick = { importer.launch(arrayOf("*/*")) }) { Text("Choose a model file") }
-                TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://developers.google.com/edge/litert-lm/android"))) }) { Text("Read the technical setup guide") }
-                if (state.modelInstalled) TextButton(enabled = !state.busy, onClick = model::removeModel) { Text("Remove extra model") }
-            }
         }
         HorizontalDivider()
         SectionHeading("Your privacy")
-        Text("Your routines, measurements and saved progress photos stay in this app. Photo checks run on your phone too. Save a photo to your journal if you want to keep it.")
+        Text("Your routines, measurements and saved progress photos stay in this app. Photo checks run locally unless you choose to send a copy to Groq. Save a photo to your journal if you want to keep it.")
         Text("Use Backup & restore to save a password-protected copy elsewhere. Uninstalling removes data from this app; keep a backup and its password if you want to recover it.", style = MaterialTheme.typography.bodySmall)
     }
 }
