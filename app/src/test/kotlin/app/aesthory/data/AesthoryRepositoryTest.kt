@@ -65,6 +65,30 @@ class AesthoryRepositoryTest {
         } finally { context.deleteDatabase(name) }
     }
 
+    @Test fun scheduleHistorySurvivesEditsPausesAndBackup() = runBlocking {
+        fun at(offset: Long) = AesthoryRepository(db, Clock.offset(clock, java.time.Duration.ofDays(offset)))
+        val routine = repository.createRoutine("History")
+        val category = repository.createCategory("Movement")
+        val id = repository.addHabit(routine, HabitDraft("Walk", category, HabitSchedule(day)))
+        at(1).setHabitState(id, app.aesthory.routines.HabitState.PAUSED)
+        at(2).setHabitState(id, app.aesthory.routines.HabitState.ACTIVE)
+        at(2).editHabit(id, HabitDraft("Walk", category, HabitSchedule(day.plusDays(3))))
+        at(4).archiveRoutine(routine)
+        val rows = repository.scheduleHistory(routine).first()
+        assertEquals(listOf(true, false, true, false), rows.map { it.enabled })
+        assertEquals(2, app.aesthory.progress.compareProgress(day.plusDays(5), 7, rows, emptyList()).first().due)
+        val vault = app.aesthory.backup.RecordSnapshot
+        val backup = vault.capture(db, clock.millis())
+        vault.replace(db, vault.decode(vault.encode(backup)))
+        assertEquals(rows, repository.scheduleHistory(routine).first())
+        backup.put("schema", 7)
+        backup.getJSONObject("tables").remove("schedule_history")
+        vault.replace(db, vault.decode(vault.encode(backup)))
+        val restored = repository.scheduleHistory(routine).first().single()
+        assertTrue(restored.baseline)
+        assertFalse(restored.enabled)
+    }
+
     @Before fun createDatabase() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, AesthoryDatabase::class.java).allowMainThreadQueries().build()

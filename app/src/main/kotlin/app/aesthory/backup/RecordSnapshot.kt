@@ -27,7 +27,8 @@ object RecordSnapshot {
     private val v4Tables = v3Tables + listOf("active_timer", "habit_reminders", "reminder_preferences")
     private val v5Tables = v4Tables + "weekly_targets"
     private val v6Tables = v5Tables + listOf("nutrition_days", "nutrition_imports")
-    val tables = v6Tables + listOf("workouts", "workout_sets")
+    private val v7Tables = v6Tables + listOf("workouts", "workout_sets")
+    val tables = v7Tables + "schedule_history"
     suspend fun capture(db: AesthoryDatabase, at: Long, moment: TimingMoment? = null): JSONObject = db.withTransaction {
         val data = JSONObject()
         tables.forEach { table ->
@@ -56,7 +57,7 @@ object RecordSnapshot {
                 .put("startedElapsedMillis", JSONObject.NULL).put("startedWallMillis", JSONObject.NULL).put("recovery", TimerRecovery.BACKUP.name)
         }
         data.getJSONArray("reminder_preferences").let { rows -> repeat(rows.length()) { rows.getJSONObject(it).put("paused", 1) } }
-        JSONObject().put("format", 1).put("schema", 7).put("createdAtMillis", at).put("tables", data)
+        JSONObject().put("format", 1).put("schema", 8).put("createdAtMillis", at).put("tables", data)
     }
     fun encode(snapshot: JSONObject): ByteArray = snapshot.toString().toByteArray(Charsets.UTF_8).also { require(it.size <= MAX_BYTES) }
     fun decode(bytes: ByteArray): JSONObject {
@@ -66,7 +67,7 @@ object RecordSnapshot {
         val parser = JSONTokener(text)
         val root = parser.nextValue() as? JSONObject ?: error("Invalid backup records")
         require(parser.nextClean().code == 0 && root.keys().asSequence().toSet() == setOf("format", "schema", "createdAtMillis", "tables"))
-        if (root.get("format").toString() != "1" || root.get("schema").toString() !in setOf("2", "3", "4", "5", "6", "7")) throw VaultUserError("This backup version isn't supported here. Keep the file and update Aesthory before trying again.")
+        if (root.get("format").toString() != "1" || root.get("schema").toString() !in setOf("2", "3", "4", "5", "6", "7", "8")) throw VaultUserError("This backup version isn't supported here. Keep the file and update Aesthory before trying again.")
         require(root.get("createdAtMillis").toString().toLong() >= 0)
         if (root.get("schema").toString() == "2") {
             val data = root.getJSONObject("tables")
@@ -105,6 +106,26 @@ object RecordSnapshot {
             require(data.keys().asSequence().toSet() == v6Tables.toSet())
             data.put("workouts", JSONArray()).put("workout_sets", JSONArray())
             root.put("schema", 7)
+        }
+        if (root.get("schema").toString() == "7") {
+            val data = root.getJSONObject("tables")
+            require(data.keys().asSequence().toSet() == v7Tables.toSet())
+            val routines = data.getJSONArray("routines")
+            val archived = (0 until routines.length()).associate {
+                val row = routines.getJSONObject(it)
+                row.getString("id") to (row.getInt("archived") == 1)
+            }
+            val habits = data.getJSONArray("habits")
+            val history = JSONArray()
+            val today = LocalDate.now().toEpochDay()
+            repeat(habits.length()) {
+                val h = habits.getJSONObject(it)
+                val active = h.getString("state") == "ACTIVE" && archived[h.getString("routineId")] == false
+                history.put(JSONObject().put("habitId", h.getString("id")).put("effectiveDay", today)
+                    .put("version", h.get("currentVersion")).put("enabled", if (active) 1 else 0).put("baseline", 1))
+            }
+            data.put("schedule_history", history)
+            root.put("schema", 8)
         }
         // A restored clock never runs by itself, and imported reminder schedules start paused.
         root.getJSONObject("tables").getJSONArray("reminder_preferences").let { rows -> repeat(rows.length()) {
@@ -187,8 +208,9 @@ object RecordSnapshot {
                         type == "INTEGER" -> {
                             require(value is Number)
                             val number = value.toString().toLong()
-                            if (column in setOf("archived", "enabled", "paused", "quietEnabled", "goalAlerted")) require(number in 0..1)
+                            if (column in setOf("archived", "enabled", "baseline", "paused", "quietEnabled", "goalAlerted")) require(number in 0..1)
                             if (column in setOf("minuteOfDay", "quietStart", "quietEnd")) require(number in 0..1439)
+                            if (column == "effectiveDay") LocalDate.ofEpochDay(number)
                             if (column == "boot") require(number in -1..Int.MAX_VALUE)
                             if (table == "workout_sets") when (column) {
                                 "position" -> require(number in 0..1999)
@@ -219,6 +241,7 @@ object RecordSnapshot {
                 sql.insert(table, SQLiteDatabase.CONFLICT_ABORT, values)
             }
         }
+        sql.query("SELECT 1 FROM habits h WHERE NOT EXISTS (SELECT 1 FROM schedule_history c WHERE c.habitId = h.id) LIMIT 1").use { require(!it.moveToFirst()) }
     }
     private fun checkDepth(text: String) {
         var depth = 0; var quoted = false; var escaped = false

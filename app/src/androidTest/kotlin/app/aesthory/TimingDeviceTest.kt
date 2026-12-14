@@ -95,7 +95,7 @@ class TimingDeviceTest {
                 AndroidTimingDelivery(context).cancelReminder(id)
                 db.withTransaction {
                     val sql = db.openHelper.writableDatabase
-                    listOf("reminder_runtime", "habit_reminders", "completion_events", "habit_product_links", "habit_reference_links", "habit_versions").forEach { table ->
+                    listOf("reminder_runtime", "habit_reminders", "completion_events", "habit_product_links", "habit_reference_links", "schedule_history", "habit_versions").forEach { table ->
                         sql.execSQL("DELETE FROM " + table + " WHERE habitId = ?", arrayOf(id))
                     }
                     sql.execSQL("DELETE FROM habits WHERE id = ?", arrayOf(id))

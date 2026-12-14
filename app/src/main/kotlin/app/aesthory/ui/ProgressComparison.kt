@@ -12,7 +12,7 @@ import app.aesthory.progress.*
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ProgressComparison(model: MainViewModel, back: () -> Unit, draft: (String) -> Unit) {
-    val routines by model.routines.collectAsStateWithLifecycle()
+    val routines by model.progressRoutines.collectAsStateWithLifecycle(emptyList())
     val today by model.coachDate.collectAsStateWithLifecycle()
     val state by model.ui.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf("") }
@@ -27,7 +27,7 @@ internal fun ProgressComparison(model: MainViewModel, back: () -> Unit, draft: (
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             routines.forEach { item ->
-                FilterChip(item.id == routine.id, { selected = item.id }, { Text(item.name) },
+                FilterChip(item.id == routine.id, { selected = item.id }, { Text(item.name + if (item.archived) " (archived)" else "") },
                     modifier = Modifier.heightIn(min = 48.dp))
             }
         }
@@ -49,11 +49,13 @@ internal fun ProgressComparison(model: MainViewModel, back: () -> Unit, draft: (
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(if (index == 0) "Through today" else "Previous $days days", style = MaterialTheme.typography.titleMedium)
                             Text("${window.start} to ${window.end}")
+                            if (window.partialHistory) Text("Schedule history starts ${window.knownFrom}")
                             val rate = window.rate
                             if (rate != null) {
                                 Text("$rate%  ·  ${window.matched} of ${window.due} due", style = MaterialTheme.typography.headlineSmall)
                                 LinearProgressIndicator(progress = { rate / 100f }, modifier = Modifier.fillMaxWidth())
-                            } else Text("Nothing scheduled")
+                                Text(window.insight)
+                            } else Text(if (window.knownFrom > window.end) "Schedule unknown" else "Nothing scheduled")
                             val log = window.records
                             Text("${log.completed} done · ${log.partial} partial · ${log.skipped} skipped")
                             val time = log.recordedSeconds?.toLong()
@@ -61,7 +63,7 @@ internal fun ProgressComparison(model: MainViewModel, back: () -> Unit, draft: (
                         }
                     }
                 }
-                Text("Rates use today's schedule and include today so far. Pauses or edits can change estimates. Counts come from saved check-ins.", style = MaterialTheme.typography.bodySmall)
+                Text("Rates count only actions due under each day's final schedule. Rest days and pauses don't break streaks. Today is still in progress. Older check-ins stay visible even without schedule history.", style = MaterialTheme.typography.bodySmall)
                 if (routine.id.startsWith("experiment:")) {
                     val notes by model.references.collectAsStateWithLifecycle()
                     val report = notes.find { !it.archived && it.id == routine.id.removePrefix("experiment:") }

@@ -1,10 +1,10 @@
 # Status
 
-2026-12-14 · Aesthory 0.12.0 · Android only · target phone 8 GB+ RAM; exact hardware unknown.
+2026-12-14 · Aesthory 0.13.0 · Android only · target phone 8 GB+ RAM; exact hardware unknown.
 
 ## Done
 
-- Coach → Compare progress compares adjacent 7/28-day windows per routine, including logged time and linked experiment notes. Rates estimate past schedules from current active actions. Optional editable Groq drafts use aggregates, goals and preferred tone.
+- Coach → Compare progress compares adjacent 7/28-day windows per routine, including logged time and linked experiment notes. Rates use each local day’s final version and pause/archive state from upgrade onward. Earlier check-ins remain visible with unknown schedule coverage. Archived routines, full-day streaks and recurring weekday gaps appear in comparisons. Optional editable Groq drafts use aggregates, goals and preferred tone.
 
 - Coach saves private chats and style reports without the source photo. Opt in to reuse one same-topic exchange per Groq follow-up. Build a 30/60/90-day plan from goals and available minutes, or try a report suggestion for seven days in Today and record dated observations.
 
@@ -16,18 +16,19 @@
 
 - Nutrition: You → Nutrition reads screenshots with bundled local OCR, offers editable date/calories/macros, and requires explicit save. Manual entry, daily replacement, persistent duplicate-image receipts and encrypted recovery work offline. Images/OCR text are not retained. See NUTRITION.md.
 - Hevy: You → Workouts reads bounded CSV files locally, previews new/unchanged/changed sessions with source units and a reviewable time zone, and shows exercise/set history. Reimports skip unchanged workouts; corrections require explicit whole-workout replacement. Revision checks and transactions prevent stale or partial saves. See WORKOUTS.md.
-- Room schema 7 and backup payload 7 preserve earlier records and read payloads 2–6. Workouts and sets join explicit encrypted backups; source CSV files are not retained. History screens now correctly explain that older records remain on the phone, not automatically backed up.
+- Room schema 8 and backup payload 8 include schedule history and read payloads 2–7. Workouts and sets join explicit encrypted backups; source CSV files are not retained. History screens now correctly explain that older records remain on the phone, not automatically backed up.
 - Existing detailed habits, products/references, weekly targets/review, timers/reminders, private progress photos, routine sharing and built-in coaching remain available.
 
 ## Verified
 
+- Verified schedule edits, pause/resume, archives, backup round trips, legacy baselines, streaks and weekday patterns. API 35 in-place upgrade retained routines and linked observations in light/dark and enlarged text.
 - Verified comparison dates, undo, missing schedules and draft privacy. API 35 showed 7/28-day views and a linked follow-up in light/dark with enlarged text. Live Groq review remains unverified.
 - API 35 light/dark and enlarged text checks covered starting a plan, reopening a saved report after restart, starting an experiment and saving a dated follow-up. Tests cover context isolation, scheduling, duplicate starts, persistence and export privacy.
 - Groq request and response tests passed. On API 35 checked invalid-key rejection, removal, specialist UI, photo confirmation and cancellation, light/dark and enlarged text. Unauthenticated endpoint probes returned 401. No valid key was available.
 
 - Checked count completion and undo, routine creation dialog and action details, grouped navigation, light/dark and 1.3× text on API 35. Public portraits exercised expression rejection and a successful review. Selecting softer styling and existing glasses moved frames first without another scan. Tests cover 40 goal/tool combinations and collapsed landmarks. Style rules remain subjective and uncalibrated.
 
-- **147 unit tests passed**, zero failures/errors. Added CSV quoting/newlines, decimal and unit/date variants, invalid/partial files, DST ambiguity, duplicate/replacement, stale-preview, rollback, original-v6 migration and backup integrity/overflow checks.
+- **150 unit tests passed**, zero failures/errors. Added CSV quoting/newlines, decimal and unit/date variants, invalid/partial files, DST ambiguity, duplicate/replacement, stale-preview, rollback, original-v6 migration and backup integrity/overflow checks.
 - **8 Android tests passed** on the owned API35 emulator with Wi-Fi/mobile data disabled. Real bundled nutrition OCR, file-based workout parsing, corrected totals/sets after database reopening, duplicate protection and encrypted recovery passed alongside timer/photo/library checks.
 - Debug/test APK builds and lint passed: **0 errors, 26 warnings**; no suppressions.
 - Manual UI: selected CSV through Android Files, reviewed two workouts, saved, compared old 60 kg versus imported 65 kg, explicitly replaced one while skipping the other, then reimported with 0 new/0 changed/2 already saved. Reopened exercise history showed the corrected sets. Light/dark and 1.3× text checked; final wording reviewed. Nutrition's saved day remains intact after the upgrade. Generated fixtures/captures stay ignored.
@@ -40,7 +41,7 @@
 
 1. Validate actual Fitbit/Google Health step sharing and phone/watch overlap on a physical device. Add Google Health cloud access only for demonstrated missing records after validating secure mobile OAuth and free access.
 2. Expand real calorie-app and Hevy-export coverage; support shared workout text/share receiving, saved-date/start-time corrections and deletion. Current Hevy identity uses local start time; changing that time can produce a new candidate and is explained in review.
-3. Preserve historical schedule edits and pauses for exact adherence. Evaluate consistency across repeated portraits and devices.
+3. Compare dated measurements with plan periods when enough records exist. Evaluate consistency across repeated portraits and devices.
 
 Limits: nutrition recognizes conservative English labels. Hevy accepts English/ISO local dates and one time zone per file; ambiguous/repeated exercise-set identities are rejected. Health Connect steps show a live seven-day view held in memory, outside backups. Actual Fitbit/watch overlap and older-provider hardware remain unverified. Live Notion integration is pending. Authenticated Groq generation remains unverified. Timer alerts remain subject to Android delivery restrictions.
 

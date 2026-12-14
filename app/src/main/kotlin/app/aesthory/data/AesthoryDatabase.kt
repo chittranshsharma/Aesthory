@@ -118,6 +118,17 @@ interface AesthoryDao {
     @Query("UPDATE routines SET archived = 1 WHERE id = :id") suspend fun archiveRoutine(id: String)
     @Query("UPDATE routines SET archived = 0 WHERE id = :id") suspend fun restoreRoutine(id: String)
     @Query("SELECT * FROM routines WHERE id = :id") suspend fun getRoutine(id: String): RoutineEntity?
+    @Upsert suspend fun saveChange(change: ScheduleChange)
+    @Query("SELECT * FROM schedule_history WHERE habitId = :id AND effectiveDay = :day")
+    suspend fun changeOn(id: String, day: Long): ScheduleChange?
+    @Query("SELECT * FROM routines ORDER BY archived DESC, createdAtMillis, id")
+    fun progressRoutines(): Flow<List<RoutineEntity>>
+    @Query("""SELECT c.habitId, c.effectiveDay, c.enabled, c.baseline, v.schedule_startDay,
+        v.schedule_endDay, v.schedule_recurrence, v.schedule_interval, v.schedule_weekdays
+        FROM schedule_history c JOIN habits h ON c.habitId = h.id
+        JOIN habit_versions v ON c.habitId = v.habitId AND c.version = v.version
+        WHERE h.routineId = :routine ORDER BY c.effectiveDay""")
+    fun history(routine: String): Flow<List<HistoricalSchedule>>
     @Insert suspend fun insertHabit(habit: HabitEntity)
     @Insert suspend fun insertVersion(version: HabitVersionEntity)
     @Query("SELECT * FROM habits WHERE id = :id") suspend fun getHabit(id: String): HabitEntity?
@@ -141,14 +152,28 @@ interface AesthoryDao {
     entities = [Workout::class, WorkoutSet::class, app.aesthory.nutrition.NutritionDay::class, app.aesthory.nutrition.NutritionImport::class, ProfileEntity::class, MeasurementEntity::class, CategoryEntity::class,
         RoutineEntity::class, HabitEntity::class, HabitVersionEntity::class, CompletionEventEntity::class, ProgressPhoto::class,
         ProductEntity::class, ReferenceEntity::class, ProductObservation::class, HabitProductLink::class, HabitReferenceLink::class,
-        app.aesthory.progress.WeeklyTarget::class, ActiveTimer::class, HabitReminder::class, ReminderPreferences::class, ReminderRuntime::class],
-    version = 7, exportSchema = true,
+        app.aesthory.progress.WeeklyTarget::class, ActiveTimer::class, HabitReminder::class, ReminderPreferences::class, ReminderRuntime::class, ScheduleChange::class],
+    version = 8, exportSchema = true,
 )
 @TypeConverters(DatabaseConverters::class)
 abstract class AesthoryDatabase : RoomDatabase() {
     abstract fun records(): AesthoryDao
 
     companion object {
+        fun seedHistory(db: SupportSQLiteDatabase) {
+            db.execSQL("""INSERT INTO schedule_history (habitId, effectiveDay, version, enabled, baseline)
+                SELECT h.id, ?, h.currentVersion, (h.state = 'ACTIVE' AND r.archived = 0), 1
+                FROM habits h JOIN routines r ON r.id = h.routineId""",
+                arrayOf(java.time.LocalDate.now().toEpochDay()))
+        }
+
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE schedule_history (habitId TEXT NOT NULL, effectiveDay INTEGER NOT NULL, version INTEGER NOT NULL, enabled INTEGER NOT NULL, baseline INTEGER NOT NULL, PRIMARY KEY(habitId, effectiveDay), FOREIGN KEY(habitId, version) REFERENCES habit_versions(habitId, version) ON UPDATE NO ACTION ON DELETE NO ACTION)")
+                db.execSQL("CREATE INDEX index_schedule_history_habitId_version ON schedule_history(habitId, version)")
+                seedHistory(db)
+            }
+        }
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE workouts (id TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL, startLocal TEXT NOT NULL, endLocal TEXT NOT NULL, zone TEXT NOT NULL, startMillis INTEGER NOT NULL, endMillis INTEGER NOT NULL, description TEXT NOT NULL, contentHash TEXT NOT NULL, sourceHash TEXT NOT NULL, revision TEXT NOT NULL)")
@@ -201,6 +226,6 @@ abstract class AesthoryDatabase : RoomDatabase() {
         }
         fun open(context: Context) = Room.databaseBuilder(
             context.applicationContext, AesthoryDatabase::class.java, "aesthory.db",
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8).build()
     }
 }

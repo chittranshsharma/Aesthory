@@ -49,3 +49,5 @@ Unit coverage includes multisegment encryption, random ciphertext/Unicode passwo
 Nutrition update: payload schema 6 adds daily totals and duplicate-image receipts, reads payloads 2–5, and excludes screenshot images and OCR text. Room migration 5→6 preserves existing records. See NUTRITION.md.
 
 Workout update: payload schema 7 adds workouts and sets, reads payloads 2–6, and validates units, dates, set structure and content hashes before restore. Room migration 6→7 preserves existing records. CSV source files are not retained. These records enter a portable backup only when the user explicitly creates one. See WORKOUTS.md.
+
+Payload 8 adds schedule_history keyed by habit and local effective day, referencing immutable habit versions. Same-day edits replace that day’s state. Enabled includes routine visibility. Schema 7 upgrades and restores of payloads 2–7 seed the current state on the local upgrade or restore day, marking earlier coverage unknown. Payload 8 preserves those boundaries through encrypted recovery. Routine exports omit history.

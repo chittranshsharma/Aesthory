@@ -46,8 +46,26 @@ data class HabitDraft(
 data class TodayHabit(val habit: CurrentHabit, val event: CompletionEventEntity?)
 data class HistoryEntry(val event: CompletionEventEntity, val definition: HabitVersionEntity, val links: HabitLinks)
 
-class AesthoryRepository(private val db: AesthoryDatabase, private val clock: Clock = Clock.systemUTC()) {
+class AesthoryRepository(private val db: AesthoryDatabase, private val clock: Clock? = null) {
+    private val time = clock ?: Clock.systemUTC()
+    private fun localDay() = LocalDate.now(clock ?: Clock.systemDefaultZone()).toEpochDay()
     private val dao = db.records()
+    val progressRoutines = dao.progressRoutines()
+    fun scheduleHistory(routine: String) = dao.history(routine)
+
+    private suspend fun snapshot(id: String, day: Long = localDay()) {
+        val habit = requireNotNull(dao.getHabit(id))
+        val active = habit.state == HabitState.ACTIVE && dao.getRoutine(habit.routineId)?.archived == false
+        dao.saveChange(ScheduleChange(id, day, habit.currentVersion, active, dao.changeOn(id, day)?.baseline == true))
+    }
+
+    private suspend fun restoreRoutine(id: String) {
+        if (dao.getRoutine(id)?.archived == true) {
+            dao.restoreRoutine(id)
+            val day = localDay()
+            dao.getHabits(id).forEach { snapshot(it.id, day) }
+        }
+    }
     val workouts = dao.observeWorkouts()
     suspend fun previewWorkouts(incoming: List<WorkoutBundle>): WorkoutPreview = db.withTransaction {
         require(incoming.size in 1..1000 && incoming.map { it.workout.id }.distinct().size == incoming.size)
@@ -101,7 +119,7 @@ class AesthoryRepository(private val db: AesthoryDatabase, private val clock: Cl
     }
     suspend fun addObservation(productId: String, day: LocalDate, note: String) = db.withTransaction {
         val product = requireNotNull(dao.getProduct(productId))
-        dao.insertObservation(ProductObservation(UUID.randomUUID().toString(), productId, product.name, day.toEpochDay(), clock.millis(), note.trim()))
+        dao.insertObservation(ProductObservation(UUID.randomUUID().toString(), productId, product.name, day.toEpochDay(), time.millis(), note.trim()))
     }
     fun links(id: String, version: Int) = combine(dao.productLinks(id, version), dao.referenceLinks(id, version), ::HabitLinks)
 
@@ -113,7 +131,7 @@ class AesthoryRepository(private val db: AesthoryDatabase, private val clock: Cl
         if (baseline.measurements != BodyMeasurements()) recordMeasurements(baseline.measurements)
     }
 
-    suspend fun recordMeasurements(values: BodyMeasurements, atMillis: Long = clock.millis()): Long {
+    suspend fun recordMeasurements(values: BodyMeasurements, atMillis: Long = time.millis()): Long {
         require(values != BodyMeasurements()) { "Enter at least one measurement." }
         requireNotNull(dao.getProfile()) { "Create the local profile first." }
         return dao.insertMeasurement(MeasurementEntity(recordedAtMillis = atMillis, values = values))
@@ -130,11 +148,11 @@ class AesthoryRepository(private val db: AesthoryDatabase, private val clock: Cl
         require(report.id.startsWith("report:") && !report.archived && dao.getReference(report.id) == report)
         val id = "experiment:" + report.id
         if (dao.getRoutine(id) != null) {
-            dao.restoreRoutine(id)
+            restoreRoutine(id)
             return@withTransaction
         }
         val category = createCategory("Style experiment")
-        dao.insertRoutine(RoutineEntity(id, "7-day style experiment · " + start, clock.millis()))
+        dao.insertRoutine(RoutineEntity(id, "7-day style experiment · " + start, time.millis()))
         val end = start.plusDays(6)
         addHabit(id, HabitDraft("Try my chosen style change", category, HabitSchedule(start, endDate = end),
             "Open the linked review and try just the first styling idea. Keep the rest of your routine steady.",
@@ -147,18 +165,18 @@ class AesthoryRepository(private val db: AesthoryDatabase, private val clock: Cl
     suspend fun createRoutine(name: String): String {
         require(name.isNotBlank())
         val id = UUID.randomUUID().toString()
-        dao.insertRoutine(RoutineEntity(id, name.trim(), clock.millis()))
+        dao.insertRoutine(RoutineEntity(id, name.trim(), time.millis()))
         return id
     }
 
     suspend fun addStarter(starter: StarterRoutine, start: LocalDate): String = db.withTransaction {
         val id = "starter:${starter.id}"
         if (dao.getRoutine(id) != null) {
-            dao.restoreRoutine(id)
+            restoreRoutine(id)
             return@withTransaction id
         }
         val category = createCategory(starter.focus.displayName)
-        dao.insertRoutine(RoutineEntity(id, starter.name, clock.millis()))
+        dao.insertRoutine(RoutineEntity(id, starter.name, time.millis()))
         starter.steps.forEach { step -> addHabit(id, HabitDraft(step.title, category, HabitSchedule(start), step.instructions, step.minutes)) }
         id
     }
@@ -176,11 +194,11 @@ class AesthoryRepository(private val db: AesthoryDatabase, private val clock: Cl
     suspend fun importRoutine(pack: RoutinePack): String = db.withTransaction {
         val id = "pack:${pack.fingerprint}"
         if (dao.getRoutine(id) != null) {
-            dao.restoreRoutine(id)
+            restoreRoutine(id)
             return@withTransaction id
         }
         val categories = dao.getCategories().associate { it.name.lowercase(java.util.Locale.ROOT) to it.id }.toMutableMap()
-        dao.insertRoutine(RoutineEntity(id, pack.name, clock.millis()))
+        dao.insertRoutine(RoutineEntity(id, pack.name, time.millis()))
         pack.habits.forEach { habit ->
             val category = categories[habit.category.lowercase(java.util.Locale.ROOT)]
                 ?: createCategory(habit.category).also { categories[habit.category.lowercase(java.util.Locale.ROOT)] = it }
@@ -195,6 +213,7 @@ class AesthoryRepository(private val db: AesthoryDatabase, private val clock: Cl
         dao.insertHabit(HabitEntity(id, routineId, dao.getHabits(routineId).size, currentVersion = 1))
         dao.insertVersion(draft.toVersion(id, 1))
         saveLinks(id, 1, draft)
+        snapshot(id)
         id
     }
 
@@ -204,6 +223,7 @@ class AesthoryRepository(private val db: AesthoryDatabase, private val clock: Cl
         dao.insertVersion(draft.toVersion(id, next))
         saveLinks(id, next, draft)
         dao.setVersion(id, next)
+        snapshot(id)
     }
 
     fun habits(routineId: String) = dao.observeCurrentHabits(routineId)
@@ -228,14 +248,17 @@ class AesthoryRepository(private val db: AesthoryDatabase, private val clock: Cl
         orderedIds.forEachIndexed { position, id -> dao.setPosition(id, position) }
     }
 
-    suspend fun setHabitState(id: String, state: HabitState) {
+    suspend fun setHabitState(id: String, state: HabitState) = db.withTransaction {
         requireNotNull(dao.getHabit(id))
         dao.setState(id, state)
+        snapshot(id)
     }
 
-    suspend fun archiveRoutine(id: String) {
+    suspend fun archiveRoutine(id: String) = db.withTransaction {
         requireNotNull(dao.getRoutine(id))
         dao.archiveRoutine(id)
+        val day = localDay()
+        dao.getHabits(id).forEach { snapshot(it.id, day) }
     }
 
     suspend fun recordCompletion(id: String, date: LocalDate, input: CompletionInput): Long = db.withTransaction {
@@ -244,7 +267,7 @@ class AesthoryRepository(private val db: AesthoryDatabase, private val clock: Cl
         input.validateFor(definition.tracking)
         dao.insertEvent(CompletionEventEntity(
             habitId = id, definitionVersion = definition.version, dateDay = date.toEpochDay(),
-            recordedAtMillis = clock.millis(), status = input.status, value = input.value,
+            recordedAtMillis = time.millis(), status = input.status, value = input.value,
             checkedItems = input.checkedItems.sorted(),
         ))
     }

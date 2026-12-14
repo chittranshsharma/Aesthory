@@ -142,3 +142,12 @@ data class CompletionEventEntity(
     val checkedItems: List<Int>,
     @ColumnInfo(defaultValue = "NULL") val timedSeconds: Long? = null,
 )
+
+@Entity(tableName = "schedule_history", primaryKeys = ["habitId", "effectiveDay"],
+    foreignKeys = [ForeignKey(entity = HabitVersionEntity::class, parentColumns = ["habitId", "version"],
+        childColumns = ["habitId", "version"])], indices = [Index("habitId", "version")])
+data class ScheduleChange(val habitId: String, val effectiveDay: Long, val version: Int,
+    val enabled: Boolean, val baseline: Boolean)
+
+data class HistoricalSchedule(val habitId: String, val effectiveDay: Long, val enabled: Boolean,
+    val baseline: Boolean, @Embedded(prefix = "schedule_") val schedule: StoredSchedule)

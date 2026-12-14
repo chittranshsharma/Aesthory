@@ -152,12 +152,11 @@ class MainViewModel(
     val reminderActions = repository.reminderActions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     fun timingNow() = timing.clock.now()
     fun weeklyTarget(day: Long) = repository.weeklyTarget(day)
+    val progressRoutines = repository.progressRoutines
     fun progress(day: LocalDate, days: Int, routine: String) =
-        kotlinx.coroutines.flow.combine(repository.habits(routine), repository.progressLogs(day.toEpochDay())) { habits, logs ->
-            val ids = habits.map { it.definition.habitId }.toSet()
-            val schedules = habits.filter { it.state == app.aesthory.routines.HabitState.ACTIVE }
-                .associate { it.definition.habitId to it.definition.schedule.toDomain() }
-            app.aesthory.progress.compareProgress(day, days, schedules, logs.filter { it.habitId in ids })
+        kotlinx.coroutines.flow.combine(repository.scheduleHistory(routine), repository.progressLogs(day.toEpochDay())) { history, logs ->
+            val ids = history.map { it.habitId }.toSet()
+            app.aesthory.progress.compareProgress(day, days, history, logs.filter { it.habitId in ids })
         }.flowOn(Dispatchers.Default)
 
     fun weeklyLogs(day: Long) = repository.weeklyLogs(day)
