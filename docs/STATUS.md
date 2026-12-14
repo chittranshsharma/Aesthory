@@ -1,10 +1,12 @@
 # Status
 
-2026-12-14 · Aesthory 0.10.0 · Android only · target phone 8 GB+ RAM; exact hardware unknown.
+2026-12-14 · Aesthory 0.11.0 · Android only · target phone 8 GB+ RAM; exact hardware unknown.
 
 ## Done
 
-- Groq is the only generative provider. Five single-turn topics and opt-in vision requests use a personal key, check model access and reject incomplete replies. No image fallback. Removed LiteRT-LM and model import. Older private model copies are untouched.
+- Coach saves private chats and style reports without the source photo. Opt in to reuse one same-topic exchange per Groq follow-up. Build a 30/60/90-day plan from goals and available minutes, or try a report suggestion for seven days in Today and record dated observations.
+
+- Groq is the only generative provider. Five coaching topics and opt-in vision requests use a personal key, check model access and reject incomplete replies. No image fallback. Removed LiteRT-LM and model import. Older private model copies are untouched.
 
 - Today has full-row check-ins, animated completion and undo. Routines groups editable actions. You groups progress, movement and tools. Coach → Get my style review ranks reversible changes using the measured outline, selected goal and available styling options. Adjust preferences without another scan. See LOCAL_ANALYSIS.md.
 
@@ -17,11 +19,12 @@
 
 ## Verified
 
+- API 35 light/dark and enlarged text checks covered starting a plan, reopening a saved report after restart, starting an experiment and saving a dated follow-up. Tests cover context isolation, scheduling, duplicate starts, persistence and export privacy.
 - Groq request and response tests passed. On API 35 checked invalid-key rejection, removal, specialist UI, photo confirmation and cancellation, light/dark and enlarged text. Unauthenticated endpoint probes returned 401. No valid key was available.
 
 - Checked count completion and undo, routine creation dialog and action details, grouped navigation, light/dark and 1.3× text on API 35. Public portraits exercised expression rejection and a successful review. Selecting softer styling and existing glasses moved frames first without another scan. Tests cover 40 goal/tool combinations and collapsed landmarks. Style rules remain subjective and uncalibrated.
 
-- **141 unit tests passed**, zero failures/errors. Added CSV quoting/newlines, decimal and unit/date variants, invalid/partial files, DST ambiguity, duplicate/replacement, stale-preview, rollback, original-v6 migration and backup integrity/overflow checks.
+- **144 unit tests passed**, zero failures/errors. Added CSV quoting/newlines, decimal and unit/date variants, invalid/partial files, DST ambiguity, duplicate/replacement, stale-preview, rollback, original-v6 migration and backup integrity/overflow checks.
 - **8 Android tests passed** on the owned API35 emulator with Wi-Fi/mobile data disabled. Real bundled nutrition OCR, file-based workout parsing, corrected totals/sets after database reopening, duplicate protection and encrypted recovery passed alongside timer/photo/library checks.
 - Debug/test APK builds and lint passed: **0 errors, 26 warnings**; no suppressions.
 - Manual UI: selected CSV through Android Files, reviewed two workouts, saved, compared old 60 kg versus imported 65 kg, explicitly replaced one while skipping the other, then reimported with 0 new/0 changed/2 already saved. Reopened exercise history showed the corrected sets. Light/dark and 1.3× text checked; final wording reviewed. Nutrition's saved day remains intact after the upgrade. Generated fixtures/captures stay ignored.
@@ -34,7 +37,7 @@
 
 1. Validate actual Fitbit/Google Health step sharing and phone/watch overlap on a physical device. Add Google Health cloud access only for demonstrated missing records after validating secure mobile OAuth and free access.
 2. Expand real calorie-app and Hevy-export coverage; support shared workout text/share receiving, saved-date/start-time corrections and deletion. Current Hevy identity uses local start time; changing that time can produce a new candidate and is explained in review.
-3. Save a chosen style experiment with dated follow-ups. Evaluate consistency across repeated portraits and devices.
+3. Compare adherence and observations across plans. Evaluate consistency across repeated portraits and devices.
 
 Limits: nutrition recognizes conservative English labels. Hevy accepts English/ISO local dates and one time zone per file; ambiguous/repeated exercise-set identities are rejected. Health Connect steps show a live seven-day view held in memory, outside backups. Actual Fitbit/watch overlap and older-provider hardware remain unverified. Live Notion integration is pending. Authenticated Groq generation remains unverified. Timer alerts remain subject to Android delivery restrictions.
 

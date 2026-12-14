@@ -3,7 +3,8 @@ package app.aesthory.data
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import app.aesthory.coaching.CoachMode
+import app.aesthory.coaching.*
+import app.aesthory.library.ReferenceEntity
 import app.aesthory.profile.BodyMeasurements
 import app.aesthory.profile.ProfileBaseline
 import app.aesthory.routines.CompletionInput
@@ -33,6 +34,36 @@ class AesthoryRepositoryTest {
     private lateinit var repository: AesthoryRepository
     private val clock = Clock.fixed(Instant.parse("2026-10-31T10:00:00Z"), ZoneOffset.UTC)
     private val day = LocalDate.of(2026, 10, 31)
+
+    @Test fun journalAndExperimentSurviveReopeningWithoutDuplicatingActions() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "journal-reopen-test.db"
+        context.deleteDatabase(name)
+        fun open() = Room.databaseBuilder(context, AesthoryDatabase::class.java, name).allowMainThreadQueries().build()
+        val chat = Exchange(CoachMode.HAIR, "How?", "One step.")
+        val report = ReferenceEntity("report:123:test", "Style", "Private assessment", sourceDay = day.toEpochDay())
+        try {
+            val first = open()
+            try {
+                val store = AesthoryRepository(first, clock)
+                store.saveReference(chat.note(day))
+                store.saveReference(report)
+                store.startExperiment(report, day)
+                store.startExperiment(report, day)
+            } finally { first.close() }
+            val second = open()
+            try {
+                val store = AesthoryRepository(second, clock)
+                assertEquals(chat, store.references.first().mapNotNull { it.exchange(CoachMode.HAIR) }.single())
+                assertTrue(report in store.references.first())
+                assertEquals(1, store.today(day).first().size)
+                assertEquals(2, store.today(day.plusDays(6)).first().size)
+                assertTrue(store.today(day.plusDays(7)).first().isEmpty())
+                val pack = store.exportRoutine(store.routines.first().single().id)
+                assertFalse(pack.toString().contains(report.content))
+            } finally { second.close() }
+        } finally { context.deleteDatabase(name) }
+    }
 
     @Before fun createDatabase() {
         val context = ApplicationProvider.getApplicationContext<Context>()

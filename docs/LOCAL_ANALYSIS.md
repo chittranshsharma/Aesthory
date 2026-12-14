@@ -24,10 +24,10 @@ No objective PSL score, hidden-bone dimensions, maxillary projection, skeletal d
 
 ## Optional Groq review
 
-Local measurements and authored rules work without a key. Only Send once shares the displayed image as a newly encoded JPEG, measured estimates, goal, styling options and tone with Groq. The preview model must be available. No text fallback is permitted. Replies are temporary and excluded from backups. Offline language model import and generation were removed in 0.10.0. Previously imported private files are left untouched.
+Local measurements and authored rules work without a key. Only Send once shares the displayed image as a newly encoded JPEG, measured estimates, goal, styling options and tone with Groq. The preview model must be available. No text fallback is permitted. Replies stay temporary unless saved in a report. Offline language model import and generation were removed in 0.10.0. Previously imported private files are left untouched.
 
 ## Style-review verification (2026-11-07)
 
 Pure-rule tests cover changing geometry/goals, the goal tradeoff, selected-tool exclusions, empty selections, tone preserving facts, all 40 goal/tool combinations, invalid values and collapsed landmarks. Emulator photo checks use public test portraits, kept outside Git: the [MediaPipe sample](https://storage.googleapis.com/mediapipe-assets/portrait.jpg) exercises strong-expression rejection; a [public-domain Supreme Court portrait](https://commons.wikimedia.org/wiki/File:Ruth_Bader_Ginsburg_2016_portrait.jpg) exercises the successful report and changing goals without reinference. These checks prove paths and rendering, not population accuracy or styling efficacy.
 
-The first photo action is above preferences. After analysis, preferences collapse behind an explicit adjustment control; the measured report stays available. Goal changes reuse the measured result. Tool/tone selections and optional drafts share ViewModel lifetime so returning from another tab does not silently relabel an old draft. Reports still remain temporary and are not saved by saving a progress photo.
+The first photo action is above preferences. After analysis, preferences collapse behind an explicit adjustment control; the measured report stays available. Goal changes reuse the measured result. Tool/tone selections and optional drafts share ViewModel lifetime so returning from another tab does not silently relabel an old draft. Save style report writes a dated private note with measurements, priorities and any current Groq answer. The journal photo is saved separately.

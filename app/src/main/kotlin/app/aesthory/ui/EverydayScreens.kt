@@ -147,27 +147,49 @@ internal fun CoachScreen(model: MainViewModel, onPhoto: () -> Unit) {
     val topic = topicName?.let(GuideTopic::valueOf)
     val age = state.profile?.ageBand ?: AgeBand.UNSPECIFIED
     val guides = CoachLibrary.find(query, topic, age)
+    var destination by rememberSaveable { mutableStateOf("") }
+    if (destination.isNotEmpty()) {
+        androidx.activity.compose.BackHandler { destination = "" }
+        CoachNotebook(model, destination == "plan") { destination = "" }
+        return
+    }
     Page {
         Text("Your coach is ready.", style = MaterialTheme.typography.displaySmall)
         Text("Pick a topic. Find a clear next step for your skin, hair, style or fitness.")
         ActionButton("Get my style review", onClick = onPhoto)
         Text("Measured observations. Styling priorities. No upload or AI setup.", style = MaterialTheme.typography.bodySmall)
+        DestinationRow("Build my plan", "Choose a focus, daily time and finish date.") { destination = "plan" }
+        TextButton(onClick = { destination = "journal" }) { Text("Saved reports & conversations") }
         val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
         if (state.keyConfigured) {
-            var question by remember { mutableStateOf("") }
             var specialist by rememberSaveable { mutableStateOf(CoachMode.LOOKSMAX_MENTOR) }
-            SectionHeading("Ask Groq", "Send your question and chosen topic to Groq. Each question starts fresh.")
+            var question by remember(specialist) { mutableStateOf("") }
+            SectionHeading("Ask Groq", "Send a new question or include one previous exchange.")
+            val notes by model.references.collectAsStateWithLifecycle()
+            val recent = state.coachAnswer?.takeIf { it.mode == specialist }
+            val saved = notes.filter { !it.archived && it.id.startsWith("chat:" + specialist.name + ":") }.maxByOrNull { it.id }?.exchange(specialist)
+            val last = recent ?: saved
+            var include by remember(last, specialist) { mutableStateOf(false) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CoachMode.entries.forEach { mode ->
                     FilterChip(selected = specialist == mode, onClick = { specialist = mode },
                         label = { Text(mode.displayName) }, modifier = Modifier.heightIn(min = 48.dp))
                 }
             }
+            if (last != null) {
+                Text(last.question, style = MaterialTheme.typography.titleMedium)
+                Text(last.answer)
+                FilterChip(selected = include, onClick = { include = !include }, enabled = !state.busy,
+                    label = { Text("Include this exchange in my next question") }, modifier = Modifier.heightIn(min = 48.dp))
+                if (recent != null && recent != saved) TextButton(enabled = !state.busy, onClick = {
+                    model.saveCoachNote(recent.note(model.coachDate.value))
+                }) { Text("Save conversation on this phone") }
+            }
             OutlinedTextField(question, { if (it.length <= 2000) question = it }, enabled = !state.busy,
                 label = { Text("What do you want to improve?") }, modifier = Modifier.fillMaxWidth(),
                 supportingText = { Text("${question.length} / 2000") })
-            ActionButton("Send question to Groq", !state.busy && question.isNotBlank()) { focusManager.clearFocus(); model.askCoach(specialist, question) }
-            state.coachAnswer?.let { Text(it) }
+            ActionButton("Send question to Groq", !state.busy && question.isNotBlank()) { focusManager.clearFocus(); model.askCoach(specialist, question, last.takeIf { include }); include = false }
+
         } else Text("Want to ask a question? Connect your key in You → Groq AI.")
         Text("What are you curious about?", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(query, { query = it }, label = { Text("Search skincare, jaw, hair…") }, singleLine = true, modifier = Modifier.fillMaxWidth())

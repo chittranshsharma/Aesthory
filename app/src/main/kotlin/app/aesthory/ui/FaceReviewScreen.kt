@@ -69,6 +69,12 @@ internal fun AnalyzeScreen(model: MainViewModel, onBack: () -> Unit) {
                 }
                 is FaceReview.Measured -> {
                     val plan = remember(review, tools, tone) { buildFaceStylePlan(review.metrics, review.goal, tools, tone) }
+                    var saved by remember(photo, tools, tone, state.photoAnswer) { mutableStateOf(false) }
+                    ActionButton(if (saved) "Report saved" else "Save style report", !saved && !state.busy) {
+                        val note = app.aesthory.coaching.styleReport(review, plan, goalLabel(review.goal), state.photoAnswer, model.coachDate.value)
+                        model.saveReference(note) { saved = true }
+                    }
+                    Text("Find it in Coach → Saved reports & conversations. Includes the written review and any Groq reply. Save the photo separately.")
                     FacePlanContent(plan, review)
                     if (state.keyConfigured) {
                         var confirm by remember(photo, goal, tools, tone) { mutableStateOf(false) }

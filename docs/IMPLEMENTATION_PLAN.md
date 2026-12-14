@@ -35,7 +35,7 @@ Routine JSON files, readable text plans and portable encrypted backup/restore ar
 
 ## 5. Specialist text coaching and knowledge
 
-Built-in rules, five starter routines and 11 searchable guides now work without a language model. Guide sources, forum terminology and procedure education are distinguished; procedure material is age-gated. This is a small curated library, not exhaustive forum knowledge or weight training. Groq single-turn specialist questions and opt-in vision requests are wired. Authenticated evaluation, structured validation, retrieval and memory remain pending.
+Built-in rules, five starter routines and 11 searchable guides now work without a language model. Guide sources, forum terminology and procedure education are distinguished; procedure material is age-gated. This is a small curated library, not exhaustive forum knowledge or weight training. Groq specialist questions support an explicitly selected previous exchange from the same topic. Saved exchanges reopen from the private library. Multi-turn retrieval, structured validation and authenticated evaluation remain pending.
 
 - Load common policy plus one Skin/Hair/Face/Physique/Mentor prompt with small user-approved context; no five-model fan-out.
 - Curate licensed/attributed dermatology and training sources, dates, and evidence grades; small local full-text retrieval first. Forums remain anecdotal/untrusted.
@@ -98,7 +98,7 @@ Delivered: foreground read-only Health Connect steps, seven-day calendar view, p
 
 ## 12. Progress, experiments, and reviews
 
-Delivered in 0.9.0 — local style experiments based on measured outline, goal and available styling options. Today supports full-row check-ins and undo. Routines and You group related actions. Saving a chosen experiment with dated follow-ups remains next.
+Delivered in 0.9.0 — local style experiments based on measured outline, goal and available styling options. Today supports full-row check-ins and undo. Routines and You group related actions. 0.11 adds saved style reports, dated follow-ups and seven-day experiments linked to private report snapshots. The plan builder schedules 30/60/90 days of selected starter actions with weekly reviews. Next: compare adherence and observations over time across plans.
 
 - Charts/weekly summaries from real measurements, workouts, nutrition, habits, and photo observations; source/completeness visible.
 - One-change-at-a-time experiments: baseline/start/adherence/observations; association is not proof of cause.

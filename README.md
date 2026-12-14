@@ -40,7 +40,13 @@ Connect Health Connect under **You → Daily steps** to see seven days of activi
 
 ## Ask a coach
 
-Connect your own free-plan key in **You → Groq AI**. In **Coach**, choose skin, hair, face and style, fitness, or general coaching. Each question starts fresh. For a second opinion on a style review, confirm **Send once** to share that photo, its measurements and your styling preferences with Groq. Your journal stays private.
+Connect your own free-plan key in **You → Groq AI**. In **Coach**, choose skin, hair, face and style, fitness, or general coaching. Save replies locally and choose whether to include the displayed exchange when asking a follow-up. For a second opinion on a style review, confirm **Send once** to share that photo, its measurements and your styling preferences with Groq. Your journal stays private.
+
+## Turn advice into a routine
+
+Open **Coach → Build my plan** to choose your goals, a daily time budget and a 30-, 60- or 90-day schedule. Preview the actions before adding them to Today. A weekly review appears every seventh day.
+
+Use **Save style report** to keep the measurements, styling priorities and any Groq response together. Reopen them from **Coach → Saved reports & conversations**. Start a seven-day experiment from a report and add dated observations as you go. Saving the photo is a separate choice.
 
 ## Keep progress private
 

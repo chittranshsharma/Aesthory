@@ -7,7 +7,7 @@ import java.time.ZoneId
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.aesthory.coaching.GroqConnection
-import app.aesthory.coaching.CoachMode
+import app.aesthory.coaching.*
 import app.aesthory.coaching.StarterRoutine
 import app.aesthory.data.AesthoryRepository
 import app.aesthory.data.HabitDraft
@@ -69,7 +69,7 @@ data class AppState(
     val photoTools: Set<app.aesthory.face.StyleTool> = setOf(app.aesthory.face.StyleTool.HAIR),
     val photoTone: app.aesthory.profile.CoachingTone? = null,
     val photoAnswer: String? = null,
-    val coachAnswer: String? = null,
+    val coachAnswer: Exchange? = null,
     val keyConfigured: Boolean = false,
     val packToShare: RoutinePack? = null,
     val packToImport: RoutinePack? = null,
@@ -193,7 +193,7 @@ class MainViewModel(
     fun saveProduct(product: ProductEntity, saved: () -> Unit) = action("That product couldn't be saved. Check the details and try again.") { repository.saveProduct(product); saved() }
     fun saveReference(reference: ReferenceEntity, saved: () -> Unit) = action("That note couldn't be saved. Check the details and try again.") { repository.saveReference(reference); saved() }
     fun archiveProduct(id: String, archived: Boolean) = action { repository.archiveProduct(id, archived) }
-    fun archiveReference(id: String, archived: Boolean) = action { repository.archiveReference(id, archived) }
+    fun archiveReference(id: String, archived: Boolean) = action { repository.archiveReference(id, archived); if (archived && id.startsWith("chat:")) state.update { it.copy(coachAnswer = null) } }
     fun addObservation(id: String, day: LocalDate, note: String, saved: () -> Unit) = action { repository.addObservation(id, day, note); saved() }
     fun importReference(uri: Uri) = action("Choose a UTF-8 text or Markdown file under 128 KB with no more than 32,000 characters. PDF and image files aren't supported here yet.") {
         val content = referenceFiles.read(uri)
@@ -340,10 +340,27 @@ class MainViewModel(
             it.copy(photo = if (review != null) photo.copy(review = review.copy(goal = goal)) else photo, photoAnswer = null)
         }
     }
-    fun askCoach(mode: CoachMode, question: String) = action("Couldn’t reach Groq. Check your connection or key and try again.") {
-        state.update { it.copy(coachAnswer = null) }
-        val reply = groq.ask(mode, question.trim())
-        state.update { it.copy(coachAnswer = mode.displayName + " · " + question.trim() + "\n\n" + reply) }
+    fun askCoach(mode: CoachMode, question: String, previous: Exchange?) = action("Couldn’t reach Groq. Check your connection or key and try again.") {
+        val reply = groq.ask(mode, question.trim(), previous = previous)
+        state.update { it.copy(coachAnswer = Exchange(mode, question.trim(), reply)) }
+    }
+
+    val coachDate = date.asStateFlow()
+
+    fun startExperiment(report: ReferenceEntity) = action {
+        repository.startExperiment(report, date.value)
+        state.update { it.copy(message = "Seven days added to Today. Review your choice on day seven.") }
+    }
+
+    fun startPlan(pack: RoutinePack) = action {
+        require(pack.habits.first().schedule.startDate == date.value)
+        repository.importRoutine(pack)
+        state.update { it.copy(message = "Plan added. Open Today to check in.") }
+    }
+
+    fun saveCoachNote(note: ReferenceEntity) = action {
+        repository.saveReference(note)
+        state.update { it.copy(message = "Saved in Coach and your private library.") }
     }
 
     fun askAboutPhoto() = action("Photo review failed. Check your connection and Groq access.") {

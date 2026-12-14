@@ -58,9 +58,10 @@ class GroqConnection(private val keys: GroqKeyStore, private val assets: android
         return buildSet { repeat(data.length()) { add(data.getJSONObject(it).getString("id")) } }
     }
 
-    suspend fun ask(mode: CoachMode, question: String, image: android.graphics.Bitmap? = null): String =
+    suspend fun ask(mode: CoachMode, question: String, image: android.graphics.Bitmap? = null, previous: Exchange? = null): String =
         withContext(Dispatchers.IO) {
             require(question.isNotBlank() && question.length <= 2000)
+            require(previous == null || (previous.mode == mode && image == null))
             val vision = image != null
             val route = selectGroqModel(
                 if (vision) CoachingTask.PHOTO_REVIEW else CoachingTask.QUICK_QUESTION,
@@ -76,19 +77,25 @@ class GroqConnection(private val keys: GroqKeyStore, private val assets: android
                 android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP)
             }
             kotlinx.coroutines.currentCoroutineContext().ensureActive()
-            val answer = parseAnswer(request(coachBody(route, policy, question, jpeg)))
+            val answer = parseAnswer(request(coachBody(route, policy, question, jpeg, previous)))
             answer + "\n\nGroq · " + route.model.id
         }
 }
 
-internal fun coachBody(route: ModelRoute.Selected, policy: String, question: String, jpeg: String?): JSONObject {
+internal fun coachBody(route: ModelRoute.Selected, policy: String, question: String, jpeg: String?, previous: Exchange? = null): JSONObject {
     require((route.model == GroqModel.PREVIEW_VISION) == (jpeg != null))
+    require(previous == null || jpeg == null)
+    val history = org.json.JSONArray().put(JSONObject().put("role", "system").put("content", policy))
+    previous?.let {
+        require(it.question.length <= 2000 && it.answer.length <= 12500)
+        history.put(JSONObject().put("role", "user").put("content", it.question))
+        history.put(JSONObject().put("role", "assistant").put("content", it.answer))
+    }
     val content: Any = if (jpeg == null) question else org.json.JSONArray()
         .put(JSONObject().put("type", "text").put("text", question))
         .put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64," + jpeg)))
     return JSONObject().put("model", route.model.id).put("max_completion_tokens", route.maxOutputTokens)
-        .put("messages", org.json.JSONArray()
-            .put(JSONObject().put("role", "system").put("content", policy))
+        .put("messages", history
             .put(JSONObject().put("role", "user").put("content", content)))
 }
 
