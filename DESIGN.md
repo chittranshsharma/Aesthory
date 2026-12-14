@@ -138,7 +138,7 @@ Warm coral containers alternate through starter routines; their matching on-seco
 
 ### Tertiary
 
-Mint containers alternate through starter routines and hold the included-coach reassurance on You.
+Mint containers alternate through starter routines and mark completed daily actions. You uses a primary-container goals panel.
 
 ### Neutral
 
@@ -160,27 +160,29 @@ All six display/headline roles override only family and weight. Today, Coach, Yo
 
 Phone-first, one vertical reading column. `Page` centers content within a maximum 680 dp width, then applies 24 dp horizontal and 20 dp vertical padding, with 16 dp between children. It scrolls and respects keyboard insets. There is no tablet navigation rail or breakpoint system.
 
-Cards use 20 dp internal padding, with related content generally separated by 8 or 12 dp. Section headings use 8 dp top spacing and 4 dp between title and subtitle. Topic/focus chips wrap with 8 dp gaps and a minimum 48 dp height. Prominent full-width photo actions use a minimum 56 dp height; no fixed-height card/title crop is imposed.
+Cards use 20 dp internal padding, with related content generally separated by 8 or 12 dp. Section headings use 8 dp top spacing and 4 dp between title and subtitle. Topic/focus chips wrap with 8 dp gaps and a minimum 48 dp height. Prominent full-width actions use a minimum 56 dp height and grow with text; no fixed-height card/title crop is imposed.
 
 ## Elevation & Depth
 
-Depth comes mainly from Material tonal surfaces, colored cards and dividers. Cards, buttons, fields, dialogs, top app bar and navigation retain Material elevation/state behavior; no app-specific shadow values are defined. Expandable content uses Compose `animateContentSize()` with its library defaults; completion requests native Confirm haptic feedback. No custom timing/easing tokens are defined.
+Depth comes mainly from Material tonal surfaces, colored cards and dividers. Cards, buttons, fields, dialogs, top app bar and navigation retain Material elevation/state behavior; no app-specific shadow values are defined. Expandable content uses Compose `animateContentSize()` with its library defaults; daily completion also animates the surface color and requests native Confirm haptic feedback. No custom timing/easing tokens are defined.
 
-**The Tonal Grouping Rule.** Use colored containers for a distinct plan or starter group; use rows and dividers for repeated actions and guides.
+**The Tonal Grouping Rule.** Use colored containers for a distinct plan or related action group, surface rows for destinations and check-ins, and dividers for guide lists.
 
 ## Shapes
 
-Medium and large Material shapes share softly rounded corners (16 dp); extra-large uses 24 dp. Other shape roles and button/chip silhouettes retain Material defaults. Guide rows explicitly use the medium shape. There is no custom ornamental silhouette, hard offset shadow or shipping raster artwork.
+Medium and large Material shapes share softly rounded corners (16 dp); extra-large uses 24 dp. Other shape roles and chip silhouettes retain Material defaults. Full-width actions, destination rows, daily check-ins and guide rows explicitly use the medium shape. There is no custom ornamental silhouette, hard offset shadow or shipping raster artwork.
 
 ## Components
 
-- **Buttons:** Native Button, FilledTonalButton, OutlinedButton and TextButton. Most use Material colors and interaction states. The daily-plan action explicitly inverts primary/on-primary; photo-entry tonal buttons fill the column. Busy state disables mutation controls.
+- **Buttons:** Native Button, FilledTonalButton, OutlinedButton and TextButton. Shared ActionButton fills the column, uses the medium shape, a minimum 56 dp height, 20 dp horizontal/16 dp vertical padding, a wrapping titleMedium label and a trailing vector arrow. The daily-plan action fills the column and inverts primary/on-primary. Native focus/ripple/disabled states remain; busy state disables mutation controls.
 - **Chips:** Native FilterChip for focus, age, photo goal and guide topics; selected state follows Material roles. Guide filters wrap rather than squeezing into one row.
-- **Cards:** Daily plan uses primary/on-primary; starters alternate secondary/tertiary containers; You uses tertiaryContainer. Shared medium corners and card padding connect them without boxing every row.
+- **Cards:** Daily plan uses primary/on-primary; starters alternate secondary/tertiary containers; the goals panel on You and style-review summary use primaryContainer. Shared medium corners and card padding connect related groups.
 - **Fields:** Labeled native OutlinedTextField for search and editing, with Material focus/error/disabled behavior. Key entry is masked. Search is single-line; details and forms can scroll.
 - **Navigation:** Labeled native bottom bar: Today, Coach, Routines, You, with vector icons and Material selected indicator. Top app bar repeats the current destination. Back from another destination returns toward Today; the photo check returns to Coach.
 - **Guide rows:** Full-width TextButton, 12 dp padding, wrapping weighted title column, trailing Read/Close action with 12 dp start spacing; summary, actions and sources expand below a divider.
-- **Daily progress:** Actual completed/total counts and a linear indicator; the on-primary track uses 25% alpha. Completion updates the panel and may reveal the next action.
+- **Daily progress:** Actual completed/total counts and a linear indicator; the on-primary track uses 25% alpha. Completion updates the panel and may reveal the next action. Full-width check-in rows expose checkbox semantics and undo; completed rows animate to tertiaryContainer. Instructions, timer and reminders expand separately.
+- **Grouped destinations:** You groups progress, fuel/movement and tools under section headings. DestinationRow uses a full-width medium-shaped surface, 18 dp padding, a wrapping title/detail column and trailing primary arrow; grouped rows have 2 dp gaps. Advanced AI remains collapsed.
+- **Style review:** A compact selected-photo preview leads to a primary-container priority summary, observations and expandable styling priorities. Goal/tool/tone preferences can change without another scan; measurement detail stays collapsed. Photo choice and keeping a progress photo use ActionButton.
 - **Private photo journal:** A lazy vertical list uses the existing page spacing, with 16 dp card padding and fitted photo previews. Date, area and view identify each entry; labeled checkboxes select at most two matching area/view photos. Comparison switches Earlier/Later around one fitted image. The scrollable photo-details dialog shows the selected image, date action, wrapping area/view chips and optional note before explicit save. Recently deleted provides recovery; permanent deletion requires confirmation.
 - **Backup and restore:** Native scrollable AlertDialogs keep password guidance and masked, labeled fields together; creation asks for confirmation and shows a mismatch error. Prepare/Check stays disabled until valid. Restore preview shows the backup date, real counts and replacement consequences before the explicit Replace & restore action, with Keep current data alongside it. Mutation actions disable during work and restoration shows progress. Back labels name You or setup according to the entry path.
 
@@ -198,4 +200,4 @@ Medium and large Material shapes share softly rounded corners (16 dp); extra-lar
 - **Don't** make model setup a prerequisite for the daily plan, guides or local photo check.
 - **Don't** translate dp/sp into CSS pixels or claim the documentation proves accessibility or hardware performance.
 
-Source of truth: `AesthoryTheme.kt`, `EverydayScreens.kt`, `AesthoryRoot.kt`, `ProgressScreen.kt` and `BackupScreen.kt` under `app/src/main/kotlin/app/aesthory/ui/`; direction: `docs/UI_BRIEF.md`. Native behavior remains authoritative. `.impeccable/design.json` contains extensions and native component metadata, not web renderings. Documentation does not establish clinical validity, model speed or comprehensive accessibility verification.
+Source of truth: `AesthoryTheme.kt`, `ActionComponents.kt`, `FaceReviewScreen.kt`, `EverydayScreens.kt`, `AesthoryRoot.kt`, `ProgressScreen.kt` and `BackupScreen.kt` under `app/src/main/kotlin/app/aesthory/ui/`; direction: `docs/UI_BRIEF.md`. Native behavior remains authoritative. `.impeccable/design.json` contains extensions and native component metadata, not web renderings. Documentation does not establish clinical validity, model speed or comprehensive accessibility verification.

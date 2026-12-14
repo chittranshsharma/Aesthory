@@ -247,32 +247,34 @@
       "units": "dp for layout; sp for inherited Material text sizes",
       "previewPolicy": "No HTML/CSS approximations: the implementation is native Android. components contains native metadata; no browser-renderable snippets are asserted.",
       "colorPolicy": "Explicit day/night semantic palettes are in DESIGN.md frontmatter; no app tonal ramps are defined.",
-      "motionPolicy": "animateContentSize and Material interaction defaults; Confirm haptic on successful completion; no explicit app duration/easing tokens.",
+      "motionPolicy": "animateContentSize, animateColorAsState and Material interaction defaults; Confirm haptic on successful completion; no explicit app duration/easing tokens.",
       "sources": [
         "app/src/main/kotlin/app/aesthory/ui/AesthoryTheme.kt",
         "app/src/main/kotlin/app/aesthory/ui/EverydayScreens.kt",
         "app/src/main/kotlin/app/aesthory/ui/AesthoryRoot.kt",
         "app/src/main/kotlin/app/aesthory/ui/ProgressScreen.kt",
-        "app/src/main/kotlin/app/aesthory/ui/BackupScreen.kt"
+        "app/src/main/kotlin/app/aesthory/ui/BackupScreen.kt",
+        "app/src/main/kotlin/app/aesthory/ui/ActionComponents.kt",
+        "app/src/main/kotlin/app/aesthory/ui/FaceReviewScreen.kt"
       ],
       "components": [
         {
           "name": "Primary action",
           "kind": "button",
-          "compose": "Button",
-          "description": "Native Material primary/on-primary; busy state disables mutation."
+          "compose": "ActionButton / Button",
+          "description": "Full-width primary/on-primary action, medium shape, minimum 56 dp height, 20 dp horizontal/16 dp vertical padding, wrapping titleMedium label and trailing vector arrow; native interaction states."
         },
         {
           "name": "Tonal action",
           "kind": "button",
           "compose": "FilledTonalButton",
-          "description": "Native Material tonal action; photo entry fills width with minimum 56 dp height."
+          "description": "Native Material tonal secondary action, including starter routine selection."
         },
         {
           "name": "Outlined action",
           "kind": "button",
           "compose": "OutlinedButton",
-          "description": "Native Material outlined secondary action, including routine import."
+          "description": "Native Material outlined secondary action, including adding an action and optional AI exploration."
         },
         {
           "name": "Text action",
@@ -303,6 +305,24 @@
           "kind": "card",
           "compose": "Card",
           "description": "Active primary/on-primary, medium shape, 20 dp padding, actual progress and inverse button."
+        },
+        {
+          "name": "Grouped destinations",
+          "kind": "custom",
+          "compose": "DestinationRow / Surface",
+          "description": "You groups progress, fuel/movement and tools. Full-width medium-shaped surface rows use 18 dp padding, wrapping title/detail text and trailing primary arrows; grouped rows have 2 dp gaps."
+        },
+        {
+          "name": "Daily check-in",
+          "kind": "custom",
+          "compose": "Surface / Row.toggleable / Checkbox",
+          "description": "Full-row checkbox semantics, native undo and separate expandable details. Completion animates the surface to tertiaryContainer; 16 dp row padding."
+        },
+        {
+          "name": "Style review",
+          "kind": "custom",
+          "compose": "ActionButton / Card / TextButton",
+          "description": "Full-width photo actions, compact selected preview, primaryContainer priority summary and expandable styling priorities. Goal/tool/tone changes reuse measurements; measurement detail stays collapsed."
         },
         {
           "name": "Private photo journal",
@@ -341,7 +361,7 @@
       },
       {
         "name": "The Tonal Grouping Rule",
-        "body": "Use colored containers for a distinct plan or starter group; use rows and dividers for repeated actions and guides.",
+        "body": "Use colored containers for a distinct plan or related action group, surface rows for destinations and check-ins, and dividers for guide lists.",
         "section": "elevation"
       }
     ],
