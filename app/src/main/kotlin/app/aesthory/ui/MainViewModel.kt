@@ -67,6 +67,7 @@ data class AppState(
     val busy: Boolean = false,
     val message: String? = null,
     val photo: AnalyzedPhoto? = null,
+    val hairSetup: app.aesthory.face.HairSetup = app.aesthory.face.HairSetup.FLEXIBLE,
     val photoTools: Set<app.aesthory.face.StyleTool> = setOf(app.aesthory.face.StyleTool.HAIR),
     val photoTone: app.aesthory.profile.CoachingTone? = null,
     val photoAnswer: String? = null,
@@ -345,6 +346,10 @@ class MainViewModel(
         state.update { it.copy(photo = result) }
     }
     fun clearAnalysis() { if (!state.value.busy) state.update { it.copy(photo = null, photoAnswer = null) } }
+    fun setHairSetup(setup: app.aesthory.face.HairSetup) {
+        if (!state.value.busy) state.update { it.copy(hairSetup = setup, photoAnswer = null) }
+    }
+
     fun setPhotoOptions(tools: Set<app.aesthory.face.StyleTool>, tone: app.aesthory.profile.CoachingTone) {
         if (!state.value.busy) state.update { it.copy(photoTools = tools.toSet(), photoTone = tone, photoAnswer = null) }
     }
@@ -384,9 +389,9 @@ class MainViewModel(
         val report = photo.review as FaceReview.Measured
         state.update { it.copy(photoAnswer = null) }
         val reply = groq.ask(CoachMode.FACIAL_AESTHETICS,
-            "Goal: " + goalLabel(report.goal) + ". Styling options: " + current.photoTools.joinToString { it.label } +
-                ". Tone: " + (current.photoTone ?: current.profile?.tone) + ". Local 2D estimates: " + report.metrics +
-                ". Use only selected options. If none are selected, describe observations only.", photo.bitmap)
+            app.aesthory.face.visionQuestion(report, goalLabel(report.goal), current.photoTools,
+                current.photoTone ?: current.profile?.tone ?: app.aesthory.profile.CoachingTone.DIRECT,
+                current.hairSetup), photo.bitmap)
         state.update { it.copy(photoAnswer = reply) }
     }
 

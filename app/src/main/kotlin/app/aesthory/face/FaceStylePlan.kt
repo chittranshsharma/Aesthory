@@ -4,24 +4,31 @@ import app.aesthory.profile.CoachingTone
 import kotlin.math.roundToInt
 
 enum class StyleTool(val label: String) { HAIR("Hair styling"), FRAMES("Glasses I own"), FACIAL_HAIR("Facial hair") }
-data class StylePriority(val title: String, val reason: String, val action: String, val avoid: String)
+data class StylePriority(val title: String, val reason: String, val action: String, val avoid: String, val move: StyleMove? = null)
 data class FaceStylePlan(val headline: String, val observations: List<String>, val priorities: List<StylePriority>, val checkpoint: String)
 
 /** Descriptive styling heuristics, not ideal-ratio thresholds or validated appearance judgments. */
-fun buildFaceStylePlan(metrics: FaceMetrics, goal: PresentationGoal, tools: Set<StyleTool>, tone: CoachingTone): FaceStylePlan {
+fun buildFaceStylePlan(metrics: FaceMetrics, goal: PresentationGoal, tools: Set<StyleTool>, tone: CoachingTone, hair: HairSetup = HairSetup.FLEXIBLE): FaceStylePlan {
     val values = listOf(metrics.faceWidthToHeight, metrics.jawToCheekWidth, metrics.innerToOuterEyeSpan, metrics.lowerFaceShare)
     require(values.all { it.isFinite() && it > 0 } && metrics.imageLeftEyeTiltDegrees.isFinite() && metrics.imageRightEyeTiltDegrees.isFinite())
     fun percent(value: Double) = "${(value * 100).roundToInt()}%"
     val longer = metrics.faceWidthToHeight < 1.0
     val taper = metrics.jawToCheekWidth < 1.0
-    val observations = listOf(
+    val observations = listOfNotNull(
         "In this photo, cheek width is ${percent(metrics.faceWidthToHeight)} of the measured face height. ${if (longer) "The outline is taller than it is wide." else "The outline is at least as wide as it is tall."}",
         "The measured jaw contour is ${percent(metrics.jawToCheekWidth)} of cheek width. ${if (taper) "The lower outline narrows below the cheeks." else "The lower outline does not narrow below the cheeks."}",
-        "The inner eye gap is ${percent(metrics.innerToOuterEyeSpan)} of the outer eye span. This describes spacing in this image, not a good or bad eye area.",
+        "The inner eye gap is ${percent(metrics.innerToOuterEyeSpan)} of the outer eye span. This is a spacing measurement only.",
+        metrics.templeToCheekWidth?.let { "The upper outline near the temples spans ${percent(it)} of cheek width." },
+        metrics.chinToJawWidth?.let { "The lower contour near the chin spans ${percent(it)} of jaw width." },
+        "The base of the nose to the chin spans ${percent(metrics.lowerFaceShare)} of measured height.",
+        if (kotlin.math.abs(metrics.imageLeftEyeTiltDegrees - metrics.imageRightEyeTiltDegrees) >= 4.0)
+            "The two eye lines differ in this image. Pose and expression can shift them, so avoid trying to match one side to the other."
+        else "Both eye lines have a similar slope in this image.",
     )
     // Default chooses a reversible contrast experiment, never diagnoses a feature as needing correction.
     val direction = if (goal == PresentationGoal.DOCUMENT) {
         when {
+            longer && (metrics.templeToCheekWidth ?: 1.0) < 0.85 && StyleTool.HAIR in tools -> PresentationGoal.MORE_WIDTH
             longer && 1 - metrics.jawToCheekWidth > 1 - metrics.faceWidthToHeight + 0.05 ->
                 PresentationGoal.MORE_DEFINITION
             longer -> PresentationGoal.MORE_WIDTH
@@ -35,56 +42,70 @@ fun buildFaceStylePlan(metrics: FaceMetrics, goal: PresentationGoal, tools: Set<
         PresentationGoal.SOFTER_PRESENTATION -> if (taper) "Your lower outline narrows below the cheeks. A softer styling outline can change the framing without pretending to alter that anatomy." else "Your lower outline keeps its width below the cheeks. Softer styling can change the framing without trying to shrink your jaw."
         PresentationGoal.DOCUMENT -> error("Document goal must resolve to a styling experiment")
     }
+    val hairMove = when {
+        hair == HairSetup.SHORT -> if (direction == PresentationGoal.MORE_LENGTH || direction == PresentationGoal.MORE_DEFINITION)
+            StyleMove.CROP_LIFT else StyleMove.SHORT
+        hair == HairSetup.FRINGE && direction == PresentationGoal.MORE_WIDTH -> StyleMove.FLAT
+        hair == HairSetup.FRINGE && direction == PresentationGoal.MORE_LENGTH -> StyleMove.FRINGE
+        hair == HairSetup.VOLUME && direction == PresentationGoal.MORE_WIDTH -> StyleMove.LOWER
+        direction == PresentationGoal.MORE_WIDTH -> StyleMove.WIDTH
+        direction == PresentationGoal.MORE_LENGTH -> StyleMove.LIFT
+        direction == PresentationGoal.MORE_DEFINITION -> StyleMove.TUCK
+        else -> StyleMove.SOFT
+    }
+    val frames = when (direction) {
+        PresentationGoal.MORE_WIDTH -> StyleMove.FRAMES_WIDE
+        PresentationGoal.MORE_LENGTH -> StyleMove.FRAMES_LIGHT
+        PresentationGoal.SOFTER_PRESENTATION -> StyleMove.FRAMES_ROUND
+        else -> StyleMove.FRAMES_BOLD
+    }
+    val beard = when (direction) {
+        PresentationGoal.MORE_LENGTH -> StyleMove.BEARD_LONG
+        PresentationGoal.MORE_WIDTH -> StyleMove.BEARD_WIDE
+        PresentationGoal.SOFTER_PRESENTATION -> StyleMove.BEARD_SOFT
+        else -> StyleMove.BEARD_TIDY
+    }
+    val lowerEmphasis = taper && (metrics.lowerFaceShare > 0.4 || (metrics.chinToJawWidth ?: 1.0) < 0.55)
     val priorities = buildList {
-        if (StyleTool.HAIR in tools) add(StylePriority(
-            when (direction) {
-                PresentationGoal.MORE_WIDTH -> "Try width before height"
-                PresentationGoal.MORE_LENGTH -> "Put the height on top"
-                PresentationGoal.MORE_DEFINITION -> "Clean up the outline"
-                else -> "Soften the styling, not your face"
-            }, reason,
-            when (direction) {
-                PresentationGoal.MORE_WIDTH -> "With your current hair, compare a lower top and a little more side volume. Style it first; do not commit to a cut just for this report."
-                PresentationGoal.MORE_LENGTH -> "Compare a little lift at the top with flatter sides using your current hair. Keep the change modest enough to undo."
-                PresentationGoal.MORE_DEFINITION -> "Style stray hair away from the face and compare a tidy outline with your usual look. If it works, use that comparison to explain your preference to a barber."
-                else -> "Try a less rigid part and a softer sweep around the face. Compare that with your usual sharper outline before changing your cut."
-            }, "Skip a haircut based on a ratio alone. This check does not identify hair texture, density or growth pattern."
-        ))
-        if (StyleTool.FRAMES in tools) add(StylePriority(
-            "Use frames as a styling test", reason,
-            when (direction) {
-                PresentationGoal.MORE_WIDTH -> "If you own another pair, compare a frame with a stronger horizontal line. Keep the fit comfortable; extra width should not mean slipping frames."
-                PresentationGoal.SOFTER_PRESENTATION -> "Compare rounder edges with your usual frames, if you already have both. Judge the full look rather than trying to change your eye spacing."
-                PresentationGoal.MORE_LENGTH -> "Compare less visually wide frames with your usual pair. Do not trade comfortable fit for a narrower look."
-                else -> "Compare a more defined frame outline with your usual pair. Keep prescription and fit needs first."
-            }, "Do not buy frames to correct a supposed eye-spacing defect. These measurements do not establish one."
-        ))
-        if (StyleTool.FACIAL_HAIR in tools) add(StylePriority(
-            "Work with the beard you have",
-            if (taper) "Your lower outline tapers in this image; where you leave beard volume can emphasize or soften that appearance." else "Your lower outline is relatively broad in this image; adding side volume will emphasize that appearance.",
-            when (direction) {
-                PresentationGoal.MORE_LENGTH -> "If you already have enough growth, compare tidier sides with a little more length at the chin. Start by styling it; avoid a large trim as your first experiment."
-                PresentationGoal.MORE_WIDTH -> "If your current growth allows it, compare fuller sides with less emphasis on chin length. Do not assume this photo proves you can grow a fuller beard."
-                PresentationGoal.SOFTER_PRESENTATION -> "Brush your existing facial hair into a softer outline and compare it with sharply defined edges. Keep the option that suits your preference."
-                else -> "Comb your current facial hair and compare a tidier outline with your usual style. Avoid aggressively raising the neckline based on a selfie."
-            }, "Skip jaw trainers, forced chewing and growth-product promises. This review does not measure bone or predict beard growth."
-        ))
-        if (isEmpty()) add(StylePriority("Choose a change you actually want", reason,
-            "No styling options selected. Leave your appearance alone for now, or select an option above that you already use. The measurements remain available without a makeover plan.",
-            "Do not turn a descriptive ratio into a defect or a shopping list."))
+        fun offer(tool: StyleTool, move: StyleMove, weight: Int, why: String, skip: String) {
+            if (tool in tools) add(weight to StylePriority(move.title, why, move.step, skip, move))
+        }
+        val hairWeight = when {
+            hair == HairSetup.SHORT -> 1
+            hair == HairSetup.VOLUME && direction == PresentationGoal.MORE_WIDTH -> 6
+            hair == HairSetup.VOLUME && direction == PresentationGoal.MORE_LENGTH -> 2
+            else -> 4
+        }
+        offer(StyleTool.HAIR, hairMove, hairWeight, reason + when (hair) {
+            HairSetup.SHORT -> " A short crop limits how much you can shift the outline."
+            HairSetup.FRINGE -> " The front edge is one line you can change without cutting."
+            HairSetup.VOLUME -> " You already have height on top."
+            else -> if (hairMove == StyleMove.WIDTH && (metrics.templeToCheekWidth ?: 1.0) < 0.85)
+                " The upper contour is narrower than your cheeks, so test fullness near the temples first." else ""
+        }, "Keep the cut unchanged while you test this.")
+        offer(StyleTool.FRAMES, frames, if (frames == StyleMove.FRAMES_ROUND) 6 else 3,
+            reason + " The rim changes the line across your eyes immediately.",
+            "Skip this if you only have one suitable pair. No purchase needed.")
+        val beardWeight = when {
+            beard == StyleMove.BEARD_TIDY -> 7
+            beard == StyleMove.BEARD_WIDE && lowerEmphasis -> 5
+            else -> 2
+        }
+        offer(StyleTool.FACIAL_HAIR, beard, beardWeight,
+            "Your jaw measures ${percent(metrics.jawToCheekWidth)} of cheek width here. " +
+                "The nose base to chin spans ${percent(metrics.lowerFaceShare)} of face height. " +
+                if (beard == StyleMove.BEARD_WIDE) "Side fullness adds width without extra chin length." else reason,
+            "Keep the trimmer away until you know which shape you prefer.")
     }
-    val ranked = when {
-        direction == PresentationGoal.MORE_DEFINITION && StyleTool.FACIAL_HAIR in tools ->
-            listOf(priorities.last()) + priorities.dropLast(1)
-        direction == PresentationGoal.SOFTER_PRESENTATION && StyleTool.FRAMES in tools && StyleTool.HAIR in tools ->
-            listOf(priorities[1], priorities[0]) + priorities.drop(2)
-        else -> priorities
+    val ranked = priorities.sortedByDescending { it.first }.map { it.second }.ifEmpty {
+        listOf(StylePriority("Your baseline", "You selected measurements only.",
+            "No styling options selected. Choose an option above if you want an experiment.",
+            "There is no need to buy anything."))
     }
-    val headline = if (tone == CoachingTone.DIRECT) ranked.first().title
-        else "Your first experiment: ${ranked.first().title.replaceFirstChar { it.lowercase() }}."
-    return FaceStylePlan(headline, observations, ranked,
-        if (tools.isEmpty()) "Keep this as a baseline. You can change your styling options above."
-        else if (tone == CoachingTone.DIRECT) "Test the first move alone. If you prefer the original, drop it. Change three things at once and you’ll have to guess which one worked."
-        else
-        "Try only the first change. Save a before and after, then decide: keep it, undo it, or adjust it. Judge the full look, comfort and effort—not whether a ratio moved.")
+    val headline = if (tone == CoachingTone.DIRECT || tools.isEmpty()) ranked.first().title
+        else "First, ${ranked.first().title.replaceFirstChar { it.lowercase() }}."
+    val checkpoint = ranked.first().move?.let {
+        it.check + " Compare with your usual look after a normal day. Keep it only if you prefer it and can repeat it comfortably."
+    } ?: "Keep this as a baseline."
+    return FaceStylePlan(headline, observations, ranked, checkpoint)
 }

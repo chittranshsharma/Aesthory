@@ -15,6 +15,20 @@ class FaceGeometryTest {
         this[2] = FacePoint(500.0, 560.0)
     }
 
+    @Test fun extraContourSpansAreOptionalAndMirrorStable() {
+        val points = face().toMutableList()
+        fun read(p: List<FacePoint>) = (reviewFaceGeometry(p, 1000, 1000) as FaceReview.Measured).metrics
+        assertNull(read(points).templeToCheekWidth)
+        points[54] = FacePoint(308.0, 300.0)
+        points[284] = FacePoint(692.0, 300.0)
+        points[176] = FacePoint(410.0, 760.0)
+        points[400] = FacePoint(590.0, 760.0)
+        val mirrored = read(points.map { FacePoint(1000 - it.x, it.y) })
+        assertEquals(0.8, mirrored.templeToCheekWidth!!, 0.00001)
+        assertEquals(0.5, mirrored.chinToJawWidth!!, 0.00001)
+        assertEquals(read(points).chinToJawWidth, mirrored.chinToJawWidth)
+    }
+
     @Test fun `ratios are derived from measured pixel geometry`() {
         val report = reviewFaceGeometry(face(), 1000, 1000) as FaceReview.Measured
         assertEquals(0.75, report.metrics.faceWidthToHeight, 0.00001)

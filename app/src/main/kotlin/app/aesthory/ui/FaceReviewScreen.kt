@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aesthory.face.*
+import app.aesthory.coaching.matchesReview
 import app.aesthory.profile.CoachingTone
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -52,6 +53,15 @@ internal fun AnalyzeScreen(model: MainViewModel, onBack: () -> Unit) {
                 onClick = { model.setPhotoOptions(if (option in tools) tools - option else tools + option, tone) },
                 label = { Text(option.label) }, modifier = Modifier.heightIn(min = 48.dp)) }
         }
+        if (StyleTool.HAIR in tools) {
+            Text("How do you wear your hair?", style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HairSetup.entries.forEach { setup ->
+                    FilterChip(state.hairSetup == setup, { model.setHairSetup(setup) }, { Text(setup.label) },
+                        modifier = Modifier.heightIn(min = 48.dp), enabled = !state.busy)
+                }
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = direct, enabled = !state.busy, onClick = { model.setPhotoOptions(tools, CoachingTone.DIRECT) }, label = { Text("Straight talk") }, modifier = Modifier.heightIn(min = 48.dp))
             FilterChip(selected = !direct, enabled = !state.busy, onClick = { model.setPhotoOptions(tools, CoachingTone.SUPPORTIVE) }, label = { Text("Gentler") }, modifier = Modifier.heightIn(min = 48.dp))
@@ -68,20 +78,34 @@ internal fun AnalyzeScreen(model: MainViewModel, onBack: () -> Unit) {
                     TextButton(onClick = onBack) { Text("Open coaching guides") }
                 }
                 is FaceReview.Measured -> {
-                    val plan = remember(review, tools, tone) { buildFaceStylePlan(review.metrics, review.goal, tools, tone) }
-                    var saved by remember(photo, tools, tone, state.photoAnswer) { mutableStateOf(false) }
-                    ActionButton(if (saved) "Report saved" else "Save style report", !saved && !state.busy) {
-                        val note = app.aesthory.coaching.styleReport(review, plan, goalLabel(review.goal), state.photoAnswer, model.coachDate.value)
-                        model.saveReference(note) { saved = true }
+                    val plan = remember(review, tools, tone, state.hairSetup) {
+                        buildFaceStylePlan(review.metrics, review.goal, tools, tone, state.hairSetup)
                     }
-                    Text("Find it in Coach → Saved reports & conversations. Includes the written review and any Groq reply. Save the photo separately.")
-                    FacePlanContent(plan, review)
+                    FacePlanContent(plan, review) {
+                        val today by model.coachDate.collectAsStateWithLifecycle()
+                        val note = remember(photo, plan, state.photoAnswer, today) {
+                            app.aesthory.coaching.styleReport(review, plan, goalLabel(review.goal), state.photoAnswer, today)
+                        }
+                        val notes by model.references.collectAsStateWithLifecycle()
+                        val saved = remember(notes, note) { notes.find { it.matchesReview(note) } }
+                        if (saved == null) {
+                            ActionButton("Save style report", !state.busy) { model.saveCoachNote(note) }
+                        } else if (tools.isNotEmpty()) {
+                            val routines by model.routines.collectAsStateWithLifecycle()
+                            val added = routines.any { it.id == "experiment:" + saved.id }
+                            ActionButton(if (added) "Added to Today" else "Try this for 7 days", !added && !state.busy) {
+                                model.startExperiment(saved)
+                            }
+                        }
+                        Text(if (saved == null) "The written review stays in Coach. Save the photo separately." else "Report saved in Coach. The photo is separate.")
+                    }
+
                     if (state.keyConfigured) {
-                        var confirm by remember(photo, goal, tools, tone) { mutableStateOf(false) }
+                        var confirm by remember(photo, goal, tools, tone, state.hairSetup) { mutableStateOf(false) }
                         OutlinedButton(enabled = !state.busy, onClick = { confirm = true }) { Text("Ask Groq about this photo") }
                         if (confirm) AlertDialog(onDismissRequest = { confirm = false },
                             title = { Text("Share this photo with Groq?") },
-                            text = { Text("Groq’s preview vision model will receive a resized copy of this photo, its measurements, your goal, styling choices and tone. This uses your account quota. No other photos or records are included.") },
+                            text = { Text("Groq’s preview vision model will receive a resized copy of this photo, its measurements, your goal, styling choices, local suggestion and tone. This uses your account quota. No other photos or records are included.") },
                             confirmButton = { TextButton(onClick = { confirm = false; model.askAboutPhoto() }) { Text("Send once") } },
                             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Keep private") } })
                     } else Text("For a second opinion, connect Groq in You → Groq AI.")
@@ -102,9 +126,9 @@ internal fun goalLabel(goal: PresentationGoal) = when (goal) {
 }
 
 @Composable
-internal fun FacePlanContent(plan: FaceStylePlan, review: FaceReview.Measured) {
+internal fun FacePlanContent(plan: FaceStylePlan, review: FaceReview.Measured, actions: @Composable () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
-    SectionHeading("Your style review", "On-device measurements + styling rules. Not a beauty score.")
+    SectionHeading("Your verdict", "A styling experiment based on this photo and your choices.")
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(plan.headline, style = MaterialTheme.typography.headlineLarge)
@@ -112,6 +136,8 @@ internal fun FacePlanContent(plan: FaceStylePlan, review: FaceReview.Measured) {
             Text(plan.priorities.first().action, style = MaterialTheme.typography.titleMedium)
         }
     }
+    Text(plan.checkpoint, style = MaterialTheme.typography.titleMedium)
+    actions()
     SectionHeading("What the photo shows")
     plan.observations.forEach { Text(it) }
     plan.priorities.forEachIndexed { index, priority ->
@@ -128,8 +154,6 @@ internal fun FacePlanContent(plan: FaceStylePlan, review: FaceReview.Measured) {
             }
         }
     }
-    SectionHeading("Make the verdict yours")
-    Text(plan.checkpoint)
     var details by rememberSaveable { mutableStateOf(false) }
     TextButton(onClick = { details = !details }) { Text(if (details) "Hide measurements & limits" else "Measurements & limits") }
     if (details) {

@@ -146,6 +146,8 @@ class AesthoryRepository(private val db: AesthoryDatabase, private val clock: Cl
 
     suspend fun startExperiment(report: ReferenceEntity, start: LocalDate) = db.withTransaction {
         require(report.id.startsWith("report:") && !report.archived && dao.getReference(report.id) == report)
+        require(!report.id.endsWith(":BASELINE"))
+        val move = app.aesthory.face.reportMove(report.id)
         val id = "experiment:" + report.id
         if (dao.getRoutine(id) != null) {
             restoreRoutine(id)
@@ -154,11 +156,11 @@ class AesthoryRepository(private val db: AesthoryDatabase, private val clock: Cl
         val category = createCategory("Style experiment")
         dao.insertRoutine(RoutineEntity(id, "7-day style experiment · " + start, time.millis()))
         val end = start.plusDays(6)
-        addHabit(id, HabitDraft("Try my chosen style change", category, HabitSchedule(start, endDate = end),
-            "Open the linked review and try just the first styling idea. Keep the rest of your routine steady.",
+        addHabit(id, HabitDraft(move?.title ?: "Try my chosen style change", category, HabitSchedule(start, endDate = end),
+            move?.step ?: "Open the linked review and try just the first styling idea. Keep the rest of your routine steady.",
             referenceIds = listOf(report.id)))
         addHabit(id, HabitDraft("Keep, adjust or undo?", category, HabitSchedule(end, endDate = end),
-            "Open Coach → Saved reports & conversations. Add a follow-up to the original review with your decision.",
+            (move?.check?.plus(" ") ?: "") + "Open Coach → Saved reports & conversations. Add a follow-up to the original review with your decision.",
             referenceIds = listOf(report.id)))
     }
 

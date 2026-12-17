@@ -1,10 +1,49 @@
 package app.aesthory.face
 
+import app.aesthory.coaching.matchesReview
+
 import app.aesthory.profile.CoachingTone
 import org.junit.Assert.*
 import org.junit.Test
 
 class FaceStylePlanTest {
+    @Test fun savedReportMatchesRecreatedDraftButNotAnotherGoalOrReply() {
+        val review = FaceReview.Measured(measured, PresentationGoal.DOCUMENT)
+        fun draft() = app.aesthory.coaching.styleReport(review, plan(), "Default", null, java.time.LocalDate.of(2026,12,17))
+        val note = draft()
+        assertTrue(note.matchesReview(draft()))
+        assertTrue(note.copy(content = note.content + "\n\n2026-12-18 · Follow-up\nKeep").matchesReview(draft()))
+        assertFalse(note.copy(archived = true).matchesReview(draft()))
+        assertFalse(note.copy(title = "Other").matchesReview(draft()))
+        assertFalse(note.copy(content = note.content + "\nGroq opinion").matchesReview(draft()))
+    }
+
+    @Test fun hairConstraintsAndLowerContourChangePriority() {
+        fun choose(hair: HairSetup, lower: Double = 0.38) = buildFaceStylePlan(
+            measured.copy(lowerFaceShare = lower), PresentationGoal.MORE_WIDTH,
+            StyleTool.entries.toSet(), CoachingTone.DIRECT, hair).priorities.first().move
+        assertEquals(StyleMove.FRAMES_WIDE, choose(HairSetup.SHORT))
+        assertEquals(StyleMove.LOWER, choose(HairSetup.VOLUME))
+        assertEquals(StyleMove.FLAT, choose(HairSetup.FRINGE))
+        assertEquals(StyleMove.BEARD_WIDE, choose(HairSetup.FLEXIBLE, 0.45))
+    }
+
+    @Test fun visionRequestOnlyIncludesSelectedOptionsAndExperiment() {
+        val review = FaceReview.Measured(measured, PresentationGoal.MORE_LENGTH)
+        val request = visionQuestion(review, "Height", setOf(StyleTool.HAIR), CoachingTone.DIRECT, HairSetup.FRINGE)
+        assertTrue(request.contains(StyleMove.FRINGE.step))
+        val baseline = visionQuestion(review, "Height", emptySet(), CoachingTone.DIRECT, HairSetup.FRINGE)
+        assertFalse(baseline.contains(HairSetup.FRINGE.label))
+        assertFalse(baseline.contains(StyleMove.FRINGE.step))
+    }
+
+    @Test fun savedMovesRoundTripWithoutParsingPrivateText() {
+        for (move in StyleMove.entries) assertEquals(move, reportMove("report:123:id:" + move.name))
+        assertNull(reportMove("chat:123:id:LOWER"))
+        assertNull(reportMove("report:123:id"))
+        assertNull(reportMove("report:123:id:BASELINE"))
+    }
+
     @Test fun `jaw contrast and available tools change the first experiment`() {
         val tools = StyleTool.entries.toSet()
         val tapered = plan(measured.copy(jawToCheekWidth = 0.62), tools = tools)

@@ -42,17 +42,23 @@ fun transformationPlan(start: LocalDate, days: Int, minutes: Int, focus: Set<Coa
 }
 
 fun styleReport(review: FaceReview.Measured, plan: FaceStylePlan, goal: String, reply: String?, day: LocalDate) =
-    ReferenceEntity("report:${System.currentTimeMillis()}:${UUID.randomUUID()}", "Style review · $goal",
+    ReferenceEntity("report:${System.currentTimeMillis()}:${UUID.randomUUID()}:${plan.priorities.first().move?.name ?: "BASELINE"}", "Style review · $goal",
         buildString {
             appendLine(plan.headline)
             appendLine(plan.observations.joinToString("\n"))
             plan.priorities.forEach { appendLine("\n${it.title}\n${it.reason}\n${it.action}\n${it.avoid}") }
             appendLine(plan.checkpoint)
             val m = review.metrics
-            appendLine("\nPhoto measurements · MediaPipe v1 · styling rules 0.11")
+            appendLine("\nPhoto measurements · MediaPipe v1 · styling rules 0.15")
             appendLine("Width / height: ${m.faceWidthToHeight}\nJaw / cheeks: ${m.jawToCheekWidth}")
             appendLine("Inner / outer eye span: ${m.innerToOuterEyeSpan}\nLower face: ${m.lowerFaceShare}")
             appendLine("Eye slopes (left / right, degrees): ${m.imageLeftEyeTiltDegrees} / ${m.imageRightEyeTiltDegrees}")
             appendLine("These estimates depend on the camera and pose.")
-            if (reply != null) append("\nGroq opinion · prompt v2\n$reply")
+            if (reply != null) append("\nGroq opinion · prompt v3\n$reply")
         }, sourceDay = day.toEpochDay())
+
+fun ReferenceEntity.matchesReview(draft: ReferenceEntity): Boolean =
+    !archived && id.startsWith("report:") && sourceDay == draft.sourceDay && title == draft.title &&
+        app.aesthory.face.reportMove(id) == app.aesthory.face.reportMove(draft.id) &&
+        (content == draft.content || content.startsWith(draft.content + "\n\n") &&
+            content.substring(draft.content.length + 2).lineSequence().first().endsWith(" · Follow-up"))

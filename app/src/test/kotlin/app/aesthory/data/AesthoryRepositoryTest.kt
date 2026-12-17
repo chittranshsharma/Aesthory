@@ -89,6 +89,17 @@ class AesthoryRepositoryTest {
         assertFalse(restored.enabled)
     }
 
+    @Test fun savedStyleActionReachesTodayWithoutPrivateReviewText() = runBlocking {
+        val move = app.aesthory.face.StyleMove.LOWER
+        val report = ReferenceEntity("report:123:id:LOWER", "Style", "Private assessment", sourceDay = day.toEpochDay())
+        repository.saveReference(report)
+        repository.startExperiment(report, day)
+        val pack = repository.exportRoutine("experiment:" + report.id)
+        assertEquals(move.step, pack.habits.first().instructions)
+        assertTrue(pack.habits.last().instructions.contains(move.check))
+        assertFalse(pack.toString().contains(report.content))
+    }
+
     @Before fun createDatabase() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, AesthoryDatabase::class.java).allowMainThreadQueries().build()

@@ -97,3 +97,5 @@ Coach offers the most recent answer or latest saved exchange in the selected top
 ## Progress review drafts
 
 Coach → Compare progress uses two adjacent local calendar windows ending today. Count the latest event per action and date. Match each date to the last effective schedule and enabled state. Restrict rates to known dates. Include streaks and repeated weekday gaps, excluding today from the gap count. Avoid rate comparisons across incomplete coverage. Historical check-ins still count after edits. Show linked experiment observations locally. A user-initiated draft includes aggregate counts, dates, recorded time, selected goals and tone. Exclude routine names, IDs, private observations and photos. Review in the ordinary specialist question editor before sending.
+
+Facial review v3 checks the proposed local trial against visible styling and the user’s selected tools. Include the hair setup only if hair is enabled. An observations-only review has no experiment. Changing the setup clears the old reply. See LOCAL_ANALYSIS.md.

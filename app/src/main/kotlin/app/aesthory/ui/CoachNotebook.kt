@@ -61,7 +61,7 @@ internal fun CoachNotebook(model: MainViewModel, planning: Boolean, back: () -> 
         } else {
             val notes by model.references.collectAsStateWithLifecycle()
             val entries = notes.filter { !it.archived && (it.id.startsWith("chat:") || it.id.startsWith("report:")) }
-                .sortedByDescending { it.id.substringAfter(':').substringBeforeLast(':').substringAfterLast(':') }
+                .sortedByDescending { it.id.split(':').firstNotNullOfOrNull { part -> part.toLongOrNull() } ?: 0L }
             var limit by remember { mutableIntStateOf(10) }
             Text("Saved reviews & chats", style = MaterialTheme.typography.displaySmall)
             Text("Private notes on this phone. Archived notes stay in Products & references and are excluded from follow-ups.")
@@ -75,7 +75,7 @@ internal fun CoachNotebook(model: MainViewModel, planning: Boolean, back: () -> 
                         if (entry.id.startsWith("report:")) {
                             val routines by model.routines.collectAsStateWithLifecycle()
                             val added = routines.any { it.id == "experiment:" + entry.id }
-                            ActionButton(if (added) "Experiment in Routines" else "Try the first idea for 7 days",
+                            if (!entry.id.endsWith(":BASELINE")) ActionButton(if (added) "Experiment in Routines" else "Try the first idea for 7 days",
                                 !added && !state.busy) { model.startExperiment(entry) }
                             var note by remember { mutableStateOf("") }
                             OutlinedTextField(note, { if (it.length <= 1000) note = it },

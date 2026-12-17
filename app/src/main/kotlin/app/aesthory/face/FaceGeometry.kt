@@ -22,6 +22,8 @@ data class FaceMetrics(
     val lowerFaceShare: Double,
     val imageLeftEyeTiltDegrees: Double,
     val imageRightEyeTiltDegrees: Double,
+    val templeToCheekWidth: Double? = null,
+    val chinToJawWidth: Double? = null,
 )
 
 sealed interface FaceReview {
@@ -75,10 +77,16 @@ fun reviewFaceGeometry(
         return Math.toDegrees(atan2(-delta.dot(down), abs(delta.dot(horizontal))))
     }
     val eyePairs = listOf(33 to 133, 263 to 362).sortedBy { points[it.first].x }
+    fun contourRatio(a: Int, b: Int, base: Double): Double? {
+        if (listOf(a, b).any { points[it].x !in 0.0..imageWidth.toDouble() || points[it].y !in 0.0..imageHeight.toDouble() }) return null
+        val span = abs((points[a] - points[b]).dot(horizontal))
+        return (span / base).takeIf { span >= 20 && it in 0.15..1.5 }
+    }
     val metrics = FaceMetrics(
         width / height, distance(172, 397) / width,
         distance(133, 362) / distance(33, 263), distance(2, 152) / height,
         tilt(eyePairs[0].first, eyePairs[0].second), tilt(eyePairs[1].first, eyePairs[1].second),
+        contourRatio(54, 284, width), contourRatio(176, 400, distance(172, 397)),
     )
     return FaceReview.Measured(metrics, goal)
 }
