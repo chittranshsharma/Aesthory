@@ -143,6 +143,13 @@ class MainViewModel(
     }
     val ui = state.asStateFlow()
     val routines = repository.routines.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    fun logReading(day: LocalDate, values: app.aesthory.profile.BodyMeasurements, saved: () -> Unit) = action {
+        val time = app.aesthory.progress.measurementTime(day, java.time.Instant.now(), java.time.ZoneId.systemDefault())
+        repository.recordMeasurements(values, time)
+        saved()
+        state.update { it.copy(message = "Measurement saved for $day.") }
+    }
+
     val measurements = repository.measurements.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val progressPhotos = vault.photos.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val lastBackupMillis = vault.lastBackupMillis

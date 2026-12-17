@@ -44,3 +44,10 @@ fun comparisonPair(photos: List<ProgressPhoto>): List<ProgressPhoto> {
     }
     return photos.sortedWith(compareBy<ProgressPhoto> { it.day }.thenBy { it.createdAtMillis }.thenBy { it.id })
 }
+
+fun latestPhotoPair(photos: List<ProgressPhoto>): List<ProgressPhoto> {
+    val groups = photos.filter { it.deletedAtMillis == null }.groupBy { it.area to it.view }
+    return groups.values.filter { it.size >= 2 }.map {
+        it.sortedWith(compareBy<ProgressPhoto> { photo -> photo.day }.thenBy { photo -> photo.createdAtMillis }.thenBy { photo -> photo.id }).takeLast(2)
+    }.maxWithOrNull(compareBy<List<ProgressPhoto>> { it.last().day }.thenBy { it.last().createdAtMillis }).orEmpty()
+}

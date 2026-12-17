@@ -32,7 +32,7 @@ import java.time.format.FormatStyle
 import kotlinx.coroutines.CancellationException
 
 @Composable
-internal fun ProgressScreen(model: MainViewModel, onBack: () -> Unit) {
+internal fun ProgressScreen(model: MainViewModel, trends: () -> Unit, onBack: () -> Unit) {
     val photos by model.progressPhotos.collectAsStateWithLifecycle()
     val state by model.ui.collectAsStateWithLifecycle()
     var bin by rememberSaveable { mutableStateOf(false) }
@@ -47,9 +47,11 @@ internal fun ProgressScreen(model: MainViewModel, onBack: () -> Unit) {
         selected = selected.filter { id -> photos.any { it.id == id && it.deletedAtMillis == null } }
         if (opened != null && visible.none { it.id == opened }) opened = null
     }
-    if (comparing && chosen.size == 2) {
+    val pair = if (chosen.size == 2) runCatching { comparisonPair(chosen) }.getOrNull() else null
+    LaunchedEffect(pair, comparing) { if (pair == null) comparing = false }
+    if (comparing && pair != null) {
         BackHandler { comparing = false }
-        ComparePhotos(model, comparisonPair(chosen)) { comparing = false }
+        ComparePhotos(model, pair, trends) { comparing = false }
         return
     }
     val detail = visible.find { it.id == opened }
@@ -83,8 +85,15 @@ internal fun ProgressScreen(model: MainViewModel, onBack: () -> Unit) {
             }
             if (bin) Text("Photos stay here until you bring them back or delete them permanently. They're included in full backups.", style = MaterialTheme.typography.bodySmall)
             else {
+                val recent = remember(photos) { latestPhotoPair(photos) }
+                if (recent.isNotEmpty() && selected.isEmpty()) {
+                    ActionButton("Compare latest pair · " + recent.last().area.label) {
+                        selected = recent.map { it.id }
+                        comparing = true
+                    }
+                }
                 Text("Choose two photos from the same area and view to compare.", style = MaterialTheme.typography.bodyMedium)
-                FilledTonalButton(enabled = chosen.size == 2, onClick = { comparing = true }) { Text("Compare ${chosen.size}/2") }
+                FilledTonalButton(enabled = pair != null, onClick = { comparing = true }) { Text("Compare ${chosen.size}/2") }
             }
         }
         if (visible.isEmpty()) item { Text(if (bin) "Nothing in Recently deleted." else "Start with one photo. Add a date and a short note if you like—no analysis or AI needed.") }
@@ -114,20 +123,57 @@ internal fun ProgressScreen(model: MainViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ComparePhotos(model: MainViewModel, pair: List<ProgressPhoto>, onBack: () -> Unit) {
+private fun ComparePhotos(model: MainViewModel, pair: List<ProgressPhoto>, trends: () -> Unit, onBack: () -> Unit) {
     var later by rememberSaveable(pair.map { it.id }) { mutableStateOf(false) }
+    var together by rememberSaveable { mutableStateOf(true) }
+    val records by model.measurements.collectAsStateWithLifecycle()
+    val gap = pair.last().day - pair.first().day
     val photo = pair[if (later) 1 else 0]
     Page {
         TextButton(onClick = onBack) { Text("Back to photos") }
         Text("Then & now.", style = MaterialTheme.typography.displaySmall)
-        Text("${photo.area.label} · ${photo.view.label}")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !later, onClick = { later = false }, label = { Text("Earlier") }, modifier = Modifier.heightIn(min = 48.dp))
-            FilterChip(selected = later, onClick = { later = true }, label = { Text("Later") }, modifier = Modifier.heightIn(min = 48.dp))
+        Text("${photo.area.label} · ${photo.view.label} · " + when (gap) {
+            0L -> "Same day"
+            1L -> "1 day apart"
+            else -> "$gap days apart"
+        })
+        if (together) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEachIndexed { i, item ->
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(if (i == 0) "Earlier" else "Later", style = MaterialTheme.typography.titleMedium)
+                        PhotoImage(model, item, false, Modifier.fillMaxWidth().height(240.dp))
+                        Text(photoDate(item.day))
+                        if (item.note.isNotBlank()) Text(item.note)
+                    }
+                }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(!later, { later = false }, { Text("Earlier") }, Modifier.heightIn(min = 48.dp))
+                FilterChip(later, { later = true }, { Text("Later") }, Modifier.heightIn(min = 48.dp))
+            }
+            Text(photoDate(photo.day), style = MaterialTheme.typography.titleLarge)
+            PhotoImage(model, photo, false, Modifier.fillMaxWidth().height(340.dp))
+            if (photo.note.isNotBlank()) Text(photo.note)
         }
-        Text(photoDate(photo.day), style = MaterialTheme.typography.titleLarge)
-        PhotoImage(model, photo, false, Modifier.fillMaxWidth().height(340.dp))
-        if (photo.note.isNotBlank()) Text(photo.note)
+        OutlinedButton(onClick = { together = !together }) { Text(if (together) "View one at a time" else "Show side by side") }
+        if (photo.area == PhotoArea.BODY && gap > 0) {
+            val zone = java.time.ZoneId.systemDefault()
+            key(records, pair, zone) {
+                val matches by produceState<List<String>?>(null) {
+                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                        photoReadings(records, pair, zone)
+                    }
+                }
+                matches?.let { lines ->
+                    SectionHeading("On these dates")
+                    if (lines.isEmpty()) Text("No matching measurements yet. Log the same measurement for both dates to compare.")
+                    lines.forEach { Text(it) }
+                }
+            }
+            TextButton(onClick = trends) { Text("Open body trends") }
+        }
         Text("For a fair comparison, use similar lighting, distance and expression. A changed angle or shadow can change how a photo looks.")
     }
 }

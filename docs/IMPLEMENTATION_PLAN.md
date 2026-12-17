@@ -100,6 +100,7 @@ Delivered: foreground read-only Health Connect steps, seven-day calendar view, p
 
 Delivered in 0.9.0 — local style experiments based on measured outline, goal and available styling options. Today supports full-row check-ins and undo. Routines and You group related actions. 0.11 adds saved style reports, dated follow-ups and seven-day experiments linked to private report snapshots. The plan builder schedules 30/60/90 days of selected starter actions with weekly reviews. 0.12 adds rolling 7/28-day comparisons per routine, linked experiment observations and editable Groq review drafts. 0.13 records effective-day schedules, pauses and archives, with rest-aware streaks and recurring weekday gaps. Older schedule coverage starts at migration.
 
+- 0.14 adds eight body measurement charts, in-period readings in Coach, side-by-side and single-photo views, and exact-date body readings for matching photos.
 - Charts/weekly summaries from real measurements, workouts, nutrition, habits, and photo observations; source/completeness visible.
 - One-change-at-a-time experiments: baseline/start/adherence/observations; association is not proof of cause.
 - Coach-to-habit actions, product start/stop timeline, comparable photo sets, and goal review. Add widgets if daily use warrants them.

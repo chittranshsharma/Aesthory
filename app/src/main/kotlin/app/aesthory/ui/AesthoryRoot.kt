@@ -380,7 +380,6 @@ internal fun CompletionDialog(habit: CurrentHabit, model: MainViewModel, dismiss
 @Composable
 private fun ProfileScreen(model: MainViewModel) {
     val state by model.ui.collectAsStateWithLifecycle()
-    val measurements by model.measurements.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var editing by rememberSaveable { mutableStateOf(false) }
     var section by rememberSaveable { mutableStateOf<String?>(null) }
@@ -390,7 +389,8 @@ private fun ProfileScreen(model: MainViewModel) {
     if (section != null) {
         BackHandler { section = null }
         when (section) {
-            "photos" -> ProgressScreen(model) { section = null }
+            "photos" -> ProgressScreen(model, { section = "trends" }) { section = null }
+            "trends" -> BodyTrendsScreen(model, { section = "photos" }) { section = null }
             "library" -> LibraryScreen(model) { section = null }
             "steps" -> StepsScreen(model) { section = null }
             "workouts" -> WorkoutsScreen(model) { section = null }
@@ -421,6 +421,7 @@ private fun ProfileScreen(model: MainViewModel) {
         }
         SectionHeading("See your progress")
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            DestinationRow("Body trends", "Log a measurement and see what changed.") { section = "trends" }
             DestinationRow("My progress photos", "Your private before, after and in-between.") { section = "photos" }
             DestinationRow("Weekly review & targets", "What you finished. Where to focus next.") { section = "weekly" }
         }
@@ -436,12 +437,7 @@ private fun ProfileScreen(model: MainViewModel) {
             DestinationRow("Reminders & timers", "A nudge to start. Time to focus.") { section = "reminders"; model.refreshTiming() }
             DestinationRow("Backup & restore", "Keep a password-protected copy.") { section = "backup" }
         }
-        measurements.firstOrNull()?.let { latest ->
-            SectionHeading("Your measurements")
-            latest.values.heightCm?.let { Text("Height: $it cm") }
-            latest.values.weightKg?.let { Text("Weight: $it kg") }
-            Text("${measurements.size} saved check-in(s). Add new measurements in About you.", style = MaterialTheme.typography.bodySmall)
-        }
+
         HorizontalDivider()
         SectionHeading("Groq AI", "Connect your own key for coaching.")
         TextButton(onClick = { extras = !extras }) { Text(if (extras) "Close Groq settings" else "Set up Groq") }

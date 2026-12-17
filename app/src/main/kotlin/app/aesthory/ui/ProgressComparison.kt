@@ -64,6 +64,7 @@ internal fun ProgressComparison(model: MainViewModel, back: () -> Unit, draft: (
                     }
                 }
                 Text("Rates count only actions due under each day's final schedule. Rest days and pauses don't break streaks. Today is still in progress. Older check-ins stay visible even without schedule history.", style = MaterialTheme.typography.bodySmall)
+                PeriodMeasurements(model, windows.first())
                 if (routine.id.startsWith("experiment:")) {
                     val notes by model.references.collectAsStateWithLifecycle()
                     val report = notes.find { !it.archived && it.id == routine.id.removePrefix("experiment:") }
