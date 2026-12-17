@@ -1,8 +1,10 @@
 # Status
 
-2026-12-17 · Aesthory 0.15.0 · Android only · target phone 8 GB+ RAM; exact hardware unknown.
+2026-12-17 · Aesthory 0.16.0 · Android only · target phone 8 GB+ RAM; exact hardware unknown.
 
 ## Done
+
+- Aesthory Intelligence compares two frontal views locally. Saved reviews accept Keep, Adjust, Drop and reset per styling step. Conflicting automatic directions pause the trial. Groq still evaluates only the first photo independently.
 
 - Aesthory Intelligence adds optional upper and lower contour spans, four hair setups and reversible styling trials. Save a verdict to start its specific action in Today and revisit it on day seven. Groq photo reviews use the selected constraints and proposed step with per-request consent.
 
@@ -25,6 +27,7 @@
 
 ## Verified
 
+- API 35 verified Adjust in a later review, duplicate and failed captures, and eight matching checks on a reframed public portrait in light/dark with 1.3× text. Independent repeat photos and authenticated Groq vision remain unverified.
 - API 35 public portrait verified changing the verdict without rescanning, new spans, report saving across theme changes, 1.3× text and a specific action in Today. Authenticated Groq vision and recommendation accuracy across people remain unverified.
 - API 35 upgrade checked logging and chart refresh, matching pair and single views, light/dark and 1.3× text. Unit tests cover corrections, DST, exact-date matching and excluded photos.
 - Verified schedule edits, pause/resume, archives, backup round trips, legacy baselines, streaks and weekday patterns. API 35 in-place upgrade retained routines and linked observations in light/dark and enlarged text.
@@ -34,7 +37,7 @@
 
 - Checked count completion and undo, routine creation dialog and action details, grouped navigation, light/dark and 1.3× text on API 35. Public portraits exercised expression rejection and a successful review. Selecting softer styling and existing glasses moved frames first without another scan. Tests cover 40 goal/tool combinations and collapsed landmarks. Style rules remain subjective and uncalibrated.
 
-- **160 unit tests passed**, zero failures/errors. Added CSV quoting/newlines, decimal and unit/date variants, invalid/partial files, DST ambiguity, duplicate/replacement, stale-preview, rollback, original-v6 migration and backup integrity/overflow checks.
+- **164 unit tests passed**, zero failures/errors. Added CSV quoting/newlines, decimal and unit/date variants, invalid/partial files, DST ambiguity, duplicate/replacement, stale-preview, rollback, original-v6 migration and backup integrity/overflow checks.
 - **8 Android tests passed** on the owned API35 emulator with Wi-Fi/mobile data disabled. Real bundled nutrition OCR, file-based workout parsing, corrected totals/sets after database reopening, duplicate protection and encrypted recovery passed alongside timer/photo/library checks.
 - Debug/test APK builds and lint passed: **0 errors, 26 warnings**; no suppressions.
 - Manual UI: selected CSV through Android Files, reviewed two workouts, saved, compared old 60 kg versus imported 65 kg, explicitly replaced one while skipping the other, then reimported with 0 new/0 changed/2 already saved. Reopened exercise history showed the corrected sets. Light/dark and 1.3× text checked; final wording reviewed. Nutrition's saved day remains intact after the upgrade. Generated fixtures/captures stay ignored.
@@ -43,7 +46,7 @@
 
 ## Next
 
-- Test consistency on repeat portraits, verify authenticated Groq vision and incorporate explicit keep/adjust/drop feedback. Secondary feature work is paused.
+- Validate repeatability across independently captured portraits and verify authenticated Groq vision. Secondary feature work is paused.
 
 Limits: nutrition recognizes conservative English labels. Hevy accepts English/ISO local dates and one time zone per file; ambiguous/repeated exercise-set identities are rejected. Health Connect steps show a live seven-day view held in memory, outside backups. Actual Fitbit/watch overlap and older-provider hardware remain unverified. Live Notion integration is pending. Authenticated Groq generation remains unverified. Timer alerts remain subject to Android delivery restrictions.
 

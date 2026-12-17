@@ -70,6 +70,7 @@ data class AppState(
     val hairSetup: app.aesthory.face.HairSetup = app.aesthory.face.HairSetup.FLEXIBLE,
     val photoTools: Set<app.aesthory.face.StyleTool> = setOf(app.aesthory.face.StyleTool.HAIR),
     val photoTone: app.aesthory.profile.CoachingTone? = null,
+    val comparisonMetrics: app.aesthory.face.FaceMetrics? = null,
     val photoAnswer: String? = null,
     val coachAnswer: Exchange? = null,
     val keyConfigured: Boolean = false,
@@ -336,16 +337,37 @@ class MainViewModel(
         try {
             timing.prepareForRestore()
             try { vault.restoreBackup(requireNotNull(state.value.restorePreview).token) } finally { timing.refresh() }
-            state.update { it.copy(restorePreview = null, restoreComplete = true, coachAnswer = null, workoutDraft = null, nutritionDraft = null, nutritionConflict = null, photo = null, photoAnswer = null, editingPhoto = null, photoSource = null, saveAnalyzedPhoto = false, message = "Your backup is restored.") }
+            state.update { it.copy(restorePreview = null, restoreComplete = true, coachAnswer = null, workoutDraft = null, nutritionDraft = null, nutritionConflict = null, photo = null, comparisonMetrics = null, photoAnswer = null, editingPhoto = null, photoSource = null, saveAnalyzedPhoto = false, message = "Your backup is restored.") }
         } finally { state.update { it.copy(restorePreview = null) } }
     }
 
     fun analyze(uri: Uri, goal: PresentationGoal) = action {
-        state.update { it.copy(photo = null, photoAnswer = null) }
+        state.update { it.copy(photo = null, comparisonMetrics = null, photoAnswer = null) }
         val result = faces.analyze(uri, goal)
         state.update { it.copy(photo = result) }
     }
-    fun clearAnalysis() { if (!state.value.busy) state.update { it.copy(photo = null, photoAnswer = null) } }
+    fun comparePortrait(uri: Uri) = action("Couldn’t check that photo. Your original review is still here.") {
+        val original = requireNotNull(state.value.photo)
+        val review = original.review as FaceReview.Measured
+        val other = faces.analyze(uri, review.goal)
+        try {
+            val duplicate = withContext(Dispatchers.Default) { original.bitmap.sameAs(other.bitmap) }
+            val measured = other.review as? FaceReview.Measured
+            state.update {
+                when {
+                    duplicate || measured?.metrics == review.metrics -> it.copy(message = "That matches the first photo. Choose a different shot.")
+                    measured == null -> it.copy(message = "Use a clear, front-facing second photo with one relaxed face. Your review is unchanged.")
+                    else -> it.copy(comparisonMetrics = measured.metrics, photoAnswer = null)
+                }
+            }
+        } finally { other.bitmap.recycle() }
+    }
+
+    fun removeComparison() {
+        if (!state.value.busy) state.update { it.copy(comparisonMetrics = null, photoAnswer = null) }
+    }
+
+    fun clearAnalysis() { if (!state.value.busy) state.update { it.copy(photo = null, comparisonMetrics = null, photoAnswer = null) } }
     fun setHairSetup(setup: app.aesthory.face.HairSetup) {
         if (!state.value.busy) state.update { it.copy(hairSetup = setup, photoAnswer = null) }
     }

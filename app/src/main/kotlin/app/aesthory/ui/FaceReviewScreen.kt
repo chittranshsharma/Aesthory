@@ -29,6 +29,9 @@ internal fun AnalyzeScreen(model: MainViewModel, onBack: () -> Unit) {
     val tone = state.photoTone ?: state.profile?.tone ?: CoachingTone.DIRECT
     val direct = tone == CoachingTone.DIRECT
     LaunchedEffect(state.photo?.bitmap) { if (state.photo != null) customizing = false }
+    val secondPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) model.comparePortrait(uri)
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) model.analyze(uri, goal) }
     Page {
         TextButton(onClick = onBack) { Text("Back to your coach") }
@@ -78,19 +81,30 @@ internal fun AnalyzeScreen(model: MainViewModel, onBack: () -> Unit) {
                     TextButton(onClick = onBack) { Text("Open coaching guides") }
                 }
                 is FaceReview.Measured -> {
-                    val plan = remember(review, tools, tone, state.hairSetup) {
-                        buildFaceStylePlan(review.metrics, review.goal, tools, tone, state.hairSetup)
+                    val notes by model.references.collectAsStateWithLifecycle()
+                    val preferences = remember(notes) { trialPreferences(notes) }
+                    val second = state.comparisonMetrics
+                    val plan = remember(review, tools, tone, state.hairSetup, second, preferences) {
+                        personalReview(review, second, tools, tone, state.hairSetup, preferences)
+                    }
+                    if (second == null) {
+                        OutlinedButton(enabled = !state.busy, onClick = {
+                            secondPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }) { Text("Check a second photo") }
+                        Text("Use another front view of yourself. Only the measurements are compared on this phone.", style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        Text(plan.observations.first(), style = MaterialTheme.typography.titleMedium)
+                        TextButton(enabled = !state.busy, onClick = model::removeComparison) { Text("Use first photo only") }
                     }
                     FacePlanContent(plan, review) {
                         val today by model.coachDate.collectAsStateWithLifecycle()
                         val note = remember(photo, plan, state.photoAnswer, today) {
                             app.aesthory.coaching.styleReport(review, plan, goalLabel(review.goal), state.photoAnswer, today)
                         }
-                        val notes by model.references.collectAsStateWithLifecycle()
                         val saved = remember(notes, note) { notes.find { it.matchesReview(note) } }
                         if (saved == null) {
                             ActionButton("Save style report", !state.busy) { model.saveCoachNote(note) }
-                        } else if (tools.isNotEmpty()) {
+                        } else if (plan.priorities.first().move != null) {
                             val routines by model.routines.collectAsStateWithLifecycle()
                             val added = routines.any { it.id == "experiment:" + saved.id }
                             ActionButton(if (added) "Added to Today" else "Try this for 7 days", !added && !state.busy) {
@@ -101,11 +115,12 @@ internal fun AnalyzeScreen(model: MainViewModel, onBack: () -> Unit) {
                     }
 
                     if (state.keyConfigured) {
+                        Text("Groq reviews the first photo independently. Your second photo and feedback stay private.")
                         var confirm by remember(photo, goal, tools, tone, state.hairSetup) { mutableStateOf(false) }
                         OutlinedButton(enabled = !state.busy, onClick = { confirm = true }) { Text("Ask Groq about this photo") }
                         if (confirm) AlertDialog(onDismissRequest = { confirm = false },
                             title = { Text("Share this photo with Groq?") },
-                            text = { Text("Groq’s preview vision model will receive a resized copy of this photo, its measurements, your goal, styling choices, local suggestion and tone. This uses your account quota. No other photos or records are included.") },
+                            text = { Text("Groq’s preview vision model will receive a resized copy of this photo, its measurements, your goal, styling choices, first-photo suggestion and tone. This uses your account quota. No other photos or records are included.") },
                             confirmButton = { TextButton(onClick = { confirm = false; model.askAboutPhoto() }) { Text("Send once") } },
                             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Keep private") } })
                     } else Text("For a second opinion, connect Groq in You → Groq AI.")
@@ -139,6 +154,7 @@ internal fun FacePlanContent(plan: FaceStylePlan, review: FaceReview.Measured, a
     Text(plan.checkpoint, style = MaterialTheme.typography.titleMedium)
     actions()
     SectionHeading("What the photo shows")
+    if (plan.observations.first().startsWith("Both photos")) Text("First → second. Ratios within 5 percentage points and slopes within 4° count as similar. These are rough checks. Descriptions below refer to the first photo.")
     plan.observations.forEach { Text(it) }
     plan.priorities.forEachIndexed { index, priority ->
         var expanded by rememberSaveable(priority.title) { mutableStateOf(index == 0) }

@@ -49,7 +49,7 @@ fun styleReport(review: FaceReview.Measured, plan: FaceStylePlan, goal: String, 
             plan.priorities.forEach { appendLine("\n${it.title}\n${it.reason}\n${it.action}\n${it.avoid}") }
             appendLine(plan.checkpoint)
             val m = review.metrics
-            appendLine("\nPhoto measurements · MediaPipe v1 · styling rules 0.15")
+            appendLine("\nPhoto measurements · MediaPipe v1 · styling rules 0.16")
             appendLine("Width / height: ${m.faceWidthToHeight}\nJaw / cheeks: ${m.jawToCheekWidth}")
             appendLine("Inner / outer eye span: ${m.innerToOuterEyeSpan}\nLower face: ${m.lowerFaceShare}")
             appendLine("Eye slopes (left / right, degrees): ${m.imageLeftEyeTiltDegrees} / ${m.imageRightEyeTiltDegrees}")

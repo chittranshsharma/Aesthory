@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aesthory.coaching.*
+import app.aesthory.face.*
 import java.time.LocalDate
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -60,6 +61,7 @@ internal fun CoachNotebook(model: MainViewModel, planning: Boolean, back: () -> 
             ActionButton(if (added) "Added to Today" else "Start my plan", !added && !state.busy && missing.isEmpty()) { model.startPlan(pack) }
         } else {
             val notes by model.references.collectAsStateWithLifecycle()
+            val preferences = remember(notes) { trialPreferences(notes) }
             val entries = notes.filter { !it.archived && (it.id.startsWith("chat:") || it.id.startsWith("report:")) }
                 .sortedByDescending { it.id.split(':').firstNotNullOfOrNull { part -> part.toLongOrNull() } ?: 0L }
             var limit by remember { mutableIntStateOf(10) }
@@ -77,6 +79,20 @@ internal fun CoachNotebook(model: MainViewModel, planning: Boolean, back: () -> 
                             val added = routines.any { it.id == "experiment:" + entry.id }
                             if (!entry.id.endsWith(":BASELINE")) ActionButton(if (added) "Experiment in Routines" else "Try the first idea for 7 days",
                                 !added && !state.busy) { model.startExperiment(entry) }
+                            reportMove(entry.id)?.let { move ->
+                                Text("How did this work for you?", style = MaterialTheme.typography.titleMedium)
+                                Text("Your latest choice applies to this styling step across reviews. It stays on this phone unless you back it up.")
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TrialResult.entries.forEach { result ->
+                                        FilterChip(preferences[move] == result, {
+                                            model.saveReference(trialFeedback(entry, result, today)) {}
+                                        }, { Text(result.label) }, Modifier.heightIn(min = 48.dp), enabled = !state.busy)
+                                    }
+                                }
+                                if (preferences[move] != null) TextButton(enabled = !state.busy, onClick = {
+                                    model.archiveReference("trial:" + move.name, true)
+                                }) { Text("Reset this preference") }
+                            }
                             var note by remember { mutableStateOf("") }
                             OutlinedTextField(note, { if (it.length <= 1000) note = it },
                                 label = { Text("What changed? Keep, adjust or undo?") }, modifier = Modifier.fillMaxWidth())

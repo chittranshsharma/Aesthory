@@ -37,3 +37,9 @@ The first photo action is above preferences. After analysis, preferences collaps
 Two optional contour spans use the eye-axis projection of 54–284 and 176–400 relative to cheek and jaw spans respectively. Out-of-frame, collapsed and implausible pairs are omitted. These are 2D styling cues. The 0.85 upper-width, 0.55 chin-width, 0.40 lower-share and 4-degree eye-line differences are heuristic switches without clinical or population calibration.
 
 The chosen effect, available tools and hair setup rank reversible trials. New report IDs end in an allowlisted move or BASELINE. The saved report keeps its private observations. Only the move title, public step and review question enter the shareable routine. Legacy reports retain the generic trial. Groq receives the proposed step and relevant hair constraint only after confirmation.
+
+## Two-view review 0.16
+
+The user selects two front views of themselves. No identity check is performed. Reject identical decoded images or identical metric sets. Different crops can pass. Discard the second bitmap after measurement. Compare shared spans within five percentage points and sorted eye slopes within four degrees to tolerate mirroring. These are uncalibrated agreement checks. Suppress automatic trials when recommendations or outline directions conflict. Saved reviews include comparison text.
+
+Private trial preferences use one trial: reference per move. Keep prioritizes an available move, Adjust suggests a smaller test, Drop excludes the move. Reset archives the preference. Free-text notes do not set preferences. Groq sees only the independent first-photo request. No second bitmap or preference is added to its prompt.

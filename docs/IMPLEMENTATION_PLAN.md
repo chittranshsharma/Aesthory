@@ -98,7 +98,7 @@ Delivered: foreground read-only Health Connect steps, seven-day calendar view, p
 
 ## 12. Progress, experiments, and reviews
 
-0.15 connects optional contour measurements, hair constraints and a ranked styling trial to the private report, Today and a day-seven decision. Next, test repeatability across portraits and tune recommendations from explicit feedback.
+0.15 connects optional contour measurements, hair constraints and a ranked styling trial to the private report, Today and a day-seven decision. 0.16 compares two frontal views and reranks matching trials using explicit feedback. Independent capture validation remains open.
 
 Delivered in 0.9.0 — local style experiments based on measured outline, goal and available styling options. Today supports full-row check-ins and undo. Routines and You group related actions. 0.11 adds saved style reports, dated follow-ups and seven-day experiments linked to private report snapshots. The plan builder schedules 30/60/90 days of selected starter actions with weekly reviews. 0.12 adds rolling 7/28-day comparisons per routine, linked experiment observations and editable Groq review drafts. 0.13 records effective-day schedules, pauses and archives, with rest-aware streaks and recurring weekday gaps. Older schedule coverage starts at migration.
 
